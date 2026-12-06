@@ -41,7 +41,7 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </head>
 <body>
 <header>
-  <div><h1 id="logoWrap">WEP &#127936;</h1><p id="sub">Le week-end annuel &middot; souvenirs &amp; live &middot; v11</p></div>
+  <div><h1 id="logoWrap">WEP &#127936;</h1><p id="sub">Le week-end annuel &middot; souvenirs &amp; live &middot; v12</p></div>
   <div class="row"><input type="file" accept="image/*" id="logoFile" style="display:none" onchange="logoPick(this)"><button class="o" id="logoBtn" title="Changer le logo" style="display:none">&#128444; Logo</button><button class="o" id="resetBtn" title="Reinitialiser les donnees de cet appareil">↺ Réinit.</button><button class="o" id="modeBtn"></button></div>
 </header>
 <nav id="nav"></nav>
@@ -135,6 +135,7 @@ function vSyncBox(){var h='<div class="card" id="syncView"><div class="h">SYNCHR
  return h;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function pe(id){for(var i=0;i<S.people.length;i++){if(S.people[i].id===id)return S.people[i];}return null;}
+function prN(e){return (e.pr||[]).filter(function(i){return !!pe(i);}).length;}
 function te(id){for(var i=0;i<S.teams.length;i++){if(S.teams[i].id===id)return S.teams[i];}return null;}
 function pal(p){return p.al||p.fn;}
 function tp(t){return t?'<span class="team"><span class="dot" style="background:'+t.co+'"></span>'+esc(t.nm)+'</span>':'?';}
@@ -242,7 +243,7 @@ function vHome(){
  S.matches.filter(function(m){return m.st!=='done';}).slice(0,3).forEach(function(m){h+='<div style="font-size:13px;padding:4px 0"><span style="color:#94a3b8">'+esc(m.tm)+'</span> &middot; '+esc(m.di)+'</div>';});
  h+='</div></div>';
  var p=S.past[0];
- h+='<div class="card"><div class="h">SOUVENIRS &middot; WEP '+p.yr+'</div><div style="font-size:13px">'+esc(p.pl)+' &middot; '+p.pr.length+' participants &middot; photos de l\'edition ici &#128248;</div></div>';
+ h+='<div class="card"><div class="h">SOUVENIRS &middot; WEP '+p.yr+'</div><div style="font-size:13px">'+esc(p.pl)+' &middot; '+prN(p)+' participants &middot; photos de l\'edition ici &#128248;</div></div>';
  return h;
 }
 
@@ -377,12 +378,12 @@ function vArch(){
   h+='<div class="card"><div class="h">EDITION '+e.yr+'</div>';
   if(orga){h+='<div class="row"><input id="edyr" style="width:70px;font-size:12px" value="'+esc(e.yr)+'" onchange="setEdYr(this.value)" title="Annee"><input id="eddt" style="flex:1;font-size:12px" value="'+esc(e.dt)+'" placeholder="Dates" onchange="setEd(\'dt\',this.value)"><input id="edpl" style="flex:1;font-size:12px" value="'+esc(e.pl)+'" placeholder="Lieu" onchange="setEd(\'pl\',this.value)"></div>';}
   else{h+='<div style="font-size:13px;padding:2px 0"><b>Dates :</b> '+esc(e.dt)+'</div><div style="font-size:13px;padding:2px 0"><b>Lieu :</b> '+esc(e.pl)+'</div>';}
-  h+='<div style="font-size:13px;padding:4px 0 2px"><b>Presences ('+e.pr.length+') :</b></div>';
+  h+='<div style="font-size:13px;padding:4px 0 2px"><b>Presences ('+prN(e)+') :</b></div>';
   if(orga){h+='<div class="row">';
    S.people.forEach(function(pp){var on=e.pr.indexOf(pp.id)>=0;
     h+='<button class="o" style="font-size:10px;border-radius:999px;padding:2px 7px'+(on?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="togPr('+pp.id+')" title="'+esc(pp.fn+' '+pp.ln)+'">'+esc(pal(pp))+'</button>';});
    h+='<span style="font-size:10px;color:#94a3b8;align-self:center">clic = present / absent</span></div>';}
-  else{h+='<div style="font-size:13px">'+esc(e.pr.map(function(i){var p=pe(i);return p?pal(p):'?';}).join(', '))+'</div>';}
+  else{h+='<div style="font-size:13px">'+esc(e.pr.filter(function(i){return pe(i);}).map(function(i){return pal(pe(i));}).join(', '))+'</div>';}
   h+='<div class="h" style="margin-top:12px">EQUIPES (composition conservee)</div>';
   if(orga){e.tm.forEach(function(t,ti){
     h+='<div class="card" style="margin:0 0 6px;padding:10px"><div class="row"><span class="dot" style="background:'+t.co+'"></span><input style="flex:1;font-size:12px" value="'+esc(t.nm)+'" onchange="tmUpd('+ti+',this.value)"><button class="o" style="color:#b91c1c;font-size:11px" onclick="tmDel('+ti+')">Supprimer l\'equipe</button></div><div class="row" style="margin-top:6px">';
@@ -400,7 +401,7 @@ function vArch(){
   }else{h+='<div style="font-size:12px;color:#94a3b8">Aucun match archive pour cette edition.</div>';}
   if(orga){h+='<button class="o" style="font-size:11px;margin-top:6px" onclick="msAdd()">+ Ajouter un match</button>';}
   h+='<div class="h" style="margin-top:12px">RESULTATS (CLASSEMENT)</div>';
-  if(orga&&e.pr&&e.pr.length===0){h+='<div style="font-size:11px;color:#b91c1c;margin-bottom:4px">Edition sans donnees : complete ou supprime.</div>';}
+  if(orga&&prN(e)===0){h+='<div style="font-size:11px;color:#b91c1c;margin-bottom:4px">Edition sans donnees : complete ou supprime.</div>';}
   if(orga){e.rs.forEach(function(r,ri){
     h+='<div class="row" style="border-bottom:1px solid var(--line);padding:3px 0"><input style="width:130px;font-size:12px" value="'+esc(r.t)+'" onchange="rsUpd('+ri+',\'t\',this.value)"> <input type="number" style="width:44px;font-size:12px" value="'+(r.w||0)+'" onchange="rsUpd('+ri+',\'w\',+this.value)" title="victoires"> <input type="number" style="width:44px;font-size:12px" value="'+(r.l||0)+'" onchange="rsUpd('+ri+',\'l\',+this.value)" title="defaites"> <input type="number" style="width:44px;font-size:12px" value="'+(r.p||0)+'" onchange="rsUpd('+ri+',\'p\',+this.value)" title="points"><button class="o" style="color:#b91c1c;font-size:10px" onclick="rsDel('+ri+')">Suppr.</button></div>';});
    h+='<button class="o" style="font-size:11px;margin-top:6px" onclick="rsAdd()">+ Ajouter une ligne de classement</button>';}
@@ -409,7 +410,7 @@ function vArch(){
   if(orga){h+='<div class="row" style="margin-top:10px"><button class="o" onclick="editEdition(\''+e.yr+'\')">Modifier l\'edition</button><button class="o" style="color:#b91c1c" onclick="delEdition(\''+e.yr+'\')">Supprimer</button></div>';}
   h+='<div class="card" style="text-align:center"><div class="h">PHOTO DE GROUPE '+e.yr+'</div>';
   if(e.img){h+='<img src="'+e.img+'" style="width:100%;border-radius:12px">';}
-  else{h+='<div style="aspect-ratio:16/9;border:2px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94a3b8"><span style="font-size:34px">&#128248;</span><span style="font-size:12px">'+e.pr.length+' WEPiens a '+esc(e.pl)+'</span><span style="font-size:10px">Photo du groupe a integrer</span></div>';}
+  else{h+='<div style="aspect-ratio:16/9;border:2px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94a3b8"><span style="font-size:34px">&#128248;</span><span style="font-size:12px">'+prN(e)+' WEPiens a '+esc(e.pl)+'</span><span style="font-size:10px">Photo du groupe a integrer</span></div>';}
   if(orga){h+='<input type="file" accept="image/*" style="font-size:11px;margin-top:8px" onchange="edPhotoPick(this,'+e.yr+')">'
    +'<div class="row" style="margin-top:6px"><input style="flex:1;font-size:11px" placeholder="ou photo par URL (https://...)" value="'+esc(e.img&&e.img.indexOf('data:')!==0?e.img:'')+'" onchange="setEd(\'img\',this.value.trim()||null);render()"></div>'
    +(e.img?'<button class="o" style="color:#b91c1c;font-size:11px;margin-top:4px" onclick="setEd(\'img\',null);render()">Retirer la photo</button>':'');}

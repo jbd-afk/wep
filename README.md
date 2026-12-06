@@ -69,3 +69,7 @@ Refonte de la logique des editions :
 ## v11
 - Archivage : si l'annee figure deja dans les archives, l'archivage propose de REMPLACER l'edition existante par l'etat actuel (equipes, matchs, classement) au lieu de la refuser. La session passe ensuite a l'annee suivante.
 - Version affichee : v11 (anti-cache).
+
+## v12
+- Presences des editions archivees : le compteur ne compte plus que les participants qui existent encore dans la liste des WEPiens (les IDs orphelins d anciens profils supprimes ne gonflent plus le nombre). Listes spectateur epurees (plus de "?"), meme correction sur l accueil et le placeholder photo.
+- Version affichee : v12 (anti-cache).
