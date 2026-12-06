@@ -78,7 +78,9 @@ var DEF={
 };
 var S=JSON.parse(localStorage.getItem('wep-site')||'null')||JSON.parse(JSON.stringify(DEF));
 if(!S.meta)S.meta={};
-function setMeta(f,v){S.meta[f]=(v||'').trim();save();render();}
+if(!S.next)S.next={yr:YEAR,dt:S.meta.dt||'',pl:S.meta.pl||'',d0:''};
+S.past.sort(function(a,b){return (parseInt(b.yr,10)||0)-(parseInt(a.yr,10)||0);});
+function setNext(f,v){S.next[f]=(typeof v==='string'?v.trim():v);save();render();}
 var TABS=[['scoreboard','Scoreboard'],['accueil','Accueil'],['fil','Le fil WEP'],['live','Le live'],['membres','Les WEPiens'],['archives','Les archives']];
 var tab='scoreboard',ed='cur';
 var ORGA_CODE='wep2026';
@@ -230,8 +232,9 @@ function fillScoreStatics(){
 
 // ---------- Accueil ----------
 function vHome(){
- var days=Math.max(0,Math.ceil((WEP_START-Date.now())/86400000));
- var h='<div class="card" style="text-align:center;background:var(--dark);color:#fff;border:0"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#94a3b8">Prochain WEP</div><div style="font-size:46px;font-weight:900">'+days+' jours</div><div style="font-size:12px;color:#94a3b8">'+(S.meta.dt||'11-13 juin 2027')+' &middot; '+(S.meta.pl||'lieu a venir')+'</div></div>';
+ var wstart=S.next.d0?new Date(S.next.d0+'T17:00:00').getTime():WEP_START;
+ var days=Math.max(0,Math.ceil((wstart-Date.now())/86400000));
+ var h='<div class="card" style="text-align:center;background:var(--dark);color:#fff;border:0"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#94a3b8">Prochain WEP</div><div style="font-size:46px;font-weight:900">'+days+' jours</div><div style="font-size:12px;color:#94a3b8">'+(S.next.dt||'dates a venir')+' &middot; '+(S.next.pl||'lieu a venir')+'</div></div>';
  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="card"><div class="h">DERNIERES NOUVELLES</div>';
  S.news.slice(0,3).forEach(function(n){h+='<div style="font-size:13px;padding:4px 0"><b style="font-size:10px;color:#94a3b8">'+esc(n.dt)+'</b> '+esc(n.tx.slice(0,80))+'...</div>';});
  h+='</div><div class="card"><div class="h">PROCHAINS RENDEZ-VOUS</div>';
@@ -268,7 +271,7 @@ function react(id,k){S.news.forEach(function(n){if(n.id!==id)return;n.re=n.re||{
 
 // ---------- Live ----------
 function vLive(){
- var h='<div class="card"><div class="h">EQUIPES '+YEAR+' <small style="text-transform:none">compositions propres a chaque edition</small></div>';
+ var h='<div class="card"><div class="h">EQUIPES '+esc(S.next.yr)+' <small style="text-transform:none">compositions propres a chaque edition</small></div>';
  if(orga){h+='<div class="row"><input id="tnm" placeholder="Nom d\'equipe"><button class="b" onclick="addTeam()">Creer l\'equipe</button></div>';}
  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px">';
  S.teams.forEach(function(t){h+='<div class="card" style="margin:0"><b>'+tp(t)+'</b><div class="row" style="margin-top:8px">';
@@ -342,7 +345,7 @@ function addPerson(){var fn=document.getElementById('mfn').value.trim(),ln=docum
   p.fn=fn;p.ln=ln;p.al=document.getElementById('mal').value.trim()||fn;p.bd=document.getElementById('mbd').value||null;
   p.img=imgPending;});}
  else{S.people.push({id:Date.now(),fn:fn,ln:ln,al:document.getElementById('mal').value.trim()||fn,
- bd:document.getElementById('mbd').value||null,co:'#64748b',tr:[],yrs:[YEAR],img:imgPending});}
+ bd:document.getElementById('mbd').value||null,co:'#64748b',tr:[],yrs:[S.next.yr],img:imgPending});}
  editId=null;editImg=null;save();render();}
 
 // ---------- Archives ----------
@@ -351,15 +354,15 @@ function vArch(){
  if(orga&&window.newEd){h+='<div class="card" style="border:2px solid var(--dark)"><div class="h">EDITION (SAISIE)</div><div class="row"><input id="neyr" placeholder="Annee" style="width:80px" value="'+esc(window.edDraft&&window.edDraft.yr||'')+'"><input id="nedt" placeholder="Dates (ex: 12-14 juin 2026)" style="width:220px" value="'+esc(window.edDraft&&window.edDraft.dt||'')+'"><input id="nepl" placeholder="Lieu" style="width:220px" value="'+esc(window.edDraft&&window.edDraft.pl||'')+'"></div><div class="row" style="margin-top:8px"><button class="b" onclick="saveEdition()">Enregistrer</button><button class="o" onclick="window.newEd=false;window.editYr=null;render()">Annuler</button></div></div>';}
  if(orga){h+='<div class="row" style="margin-bottom:10px"><button class="b" onclick="addEditionForm()">+ Nouvelle edition (archives)</button></div>';}
  h+='<div class="row">';
- h+='<button class="o" style="border-radius:999px'+(ed==='cur'?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="ed=\'cur\';render()">'+YEAR+' (en cours)</button>';
- S.past.forEach(function(x){
-  h+='<button class="o" style="border-radius:999px'+(ed==='y:'+x.yr?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="ed=\'y:'+x.yr+'\';render()">'+x.yr+(x.yr===YEAR?' (archives)':'')+'</button>';});
+ h+='<button class="o" style="border-radius:999px'+(ed==='cur'?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="ed=\'cur\';render()">'+S.next.yr+' (en cours)</button>';
+ S.past.slice().sort(function(a,b){return (parseInt(b.yr,10)||0)-(parseInt(a.yr,10)||0);}).forEach(function(x){
+  h+='<button class="o" style="border-radius:999px'+(ed==='y:'+x.yr?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="ed=\'y:'+x.yr+'\';render()">'+x.yr+(x.yr===S.next.yr?' (archives)':'')+'</button>';});
  h+='</div>';
  if(ed==='cur'){
   var sd=stnds();
-  h+='<div class="card"><div class="h">EDITION '+YEAR+'</div>';
-  if(orga){h+='<div class="row"><b style="font-size:11px;color:#64748b">Dates</b><input style="flex:1;font-size:12px" placeholder="ex : 11-13 juin 2027" value="'+esc(S.meta.dt||'')+'" onchange="setMeta(\'dt\',this.value)"><b style="font-size:11px;color:#64748b">Lieu</b><input style="flex:1;font-size:12px" placeholder="a venir" value="'+esc(S.meta.pl||'')+'" onchange="setMeta(\'pl\',this.value)"></div>';}
-  else{h+='<div style="font-size:13px;padding:2px 0"><b>Dates :</b> '+(S.meta.dt||'a confirmer')+'</div><div style="font-size:13px;padding:2px 0"><b>Lieu :</b> '+(S.meta.pl||'a venir')+'</div>';}
+  h+='<div class="card"><div class="h">PROCHAINE SESSION &middot; EDITION '+esc(S.next.yr)+'</div>';
+  if(orga){h+='<div class="row"><b style="font-size:11px;color:#64748b">Annee</b><input style="width:70px;font-size:12px" value="'+esc(S.next.yr)+'" onchange="setNext(\'yr\',this.value)"><b style="font-size:11px;color:#64748b">Dates</b><input style="flex:1;font-size:12px" placeholder="ex : 11-13 juin 2027" value="'+esc(S.next.dt||'')+'" onchange="setNext(\'dt\',this.value)"><b style="font-size:11px;color:#64748b">Lieu</b><input style="flex:1;font-size:12px" placeholder="a venir" value="'+esc(S.next.pl||'')+'" onchange="setNext(\'pl\',this.value)"></div><div class="row" style="margin-top:6px"><b style="font-size:11px;color:#64748b">Debut (compte a rebours)</b><input type="date" style="font-size:12px" value="'+esc(S.next.d0||'')+'" onchange="setNext(\'d0\',this.value)"><span style="font-size:10px;color:#94a3b8;align-self:center">utilis&eacute; par le compte a rebours de l accueil</span></div>';}
+  else{h+='<div style="font-size:13px;padding:2px 0"><b>Dates :</b> '+(S.next.dt||'a confirmer')+'</div><div style="font-size:13px;padding:2px 0"><b>Lieu :</b> '+(S.next.pl||'a venir')+'</div>';}
   h+='<div class="h" style="margin-top:12px">EQUIPES (composition de l\'edition)</div>';
   S.teams.forEach(function(t){h+='<div class="row" style="justify-content:space-between;font-size:13px;padding:3px 0">'+tp(t)+'<span style="color:#64748b;font-size:12px">'+esc(t.mb.map(function(i){var p=pe(i);return p?pal(p):'?';}).join(', '))+'</span></div>';});
   h+='<div class="h" style="margin-top:12px">CLASSEMENT EN DIRECT</div>';
@@ -455,13 +458,15 @@ function edPhotoPick(inp,yr){var f=inp.files&&inp.files[0];if(!f)return;
    else{alert('Edition introuvable.');}};
   img.src=rd.result;};
  rd.readAsDataURL(f);inp.value='';}
-function snapshotEdition(){if(!confirm('Archiver l\'edition '+YEAR+' avec les equipes et le classement actuels ? Elle apparaitra dans les archives (dates et lieu a saisir ensuite).'))return;
- var sd=stnds();
- S.past.unshift({yr:YEAR,dt:S.meta.dt||'(a saisir)',pl:S.meta.pl||'(a saisir)',pr:S.people.filter(function(p){return p.yrs.indexOf(YEAR)>=0;}).map(function(p){return p.id;}),
+function snapshotEdition(){var ny=String((parseInt(S.next.yr,10)||2026)+1);
+ if(!confirm('Archiver l edition '+S.next.yr+' avec les equipes et le classement actuels ? La prochaine session passera ensuite a '+ny+' (a parametrer).'))return;
+ var sd=stnds();var ay=S.next.yr;
+ S.past.unshift({yr:ay,dt:S.next.dt||'(a saisir)',pl:S.next.pl||'(a saisir)',pr:S.people.filter(function(p){return p.yrs.indexOf(ay)>=0;}).map(function(p){return p.id;}),
   tm:S.teams.map(function(t){return {nm:t.nm,co:t.co,mb:t.mb.slice()};}),
   rs:sd.map(function(r){return {t:r.nm,p:r.p,w:r.w,l:r.l};}),
   ms:S.matches.filter(function(m){return m.st==='done';}).map(function(m){return {di:m.di,ta:(te(m.a)||{nm:'?'}).nm,tb:(te(m.b)||{nm:'?'}).nm,sa:m.sa||0,sb:m.sb||0};})});
- window.newEd=false;window.editYr=null;ed='y:'+YEAR;save();render();}
+ S.next={yr:ny,dt:'',pl:'',d0:''};
+ window.newEd=false;window.editYr=null;ed='y:'+ay;save();render();}
 
 // ---------- Projecteur plein ecran ----------
 var slide=0;
@@ -486,7 +491,7 @@ function drawProj(){
  var soon=S.matches.filter(function(m){return m.st==='soon';});
  var sd=stnds();
  var h='';
- h+='<div class="row" style="justify-content:space-between;align-items:flex-start"><div style="font-size:30px;font-weight:900">WEP '+YEAR+' &#127936;</div>';
+ h+='<div class="row" style="justify-content:space-between;align-items:flex-start"><div style="font-size:30px;font-weight:900">WEP '+esc(S.next.yr)+' &#127936;</div>';
  h+='<div style="text-align:center"><div style="font-size:16px;color:#94a3b8;text-transform:capitalize">'+n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</div><div style="font-size:44px;font-weight:900">'+n.toLocaleTimeString('fr-FR')+'</div></div>';
  h+='<button class="o" onclick="closeProj()">&times; Quitter le projecteur</button></div>';
  h+='<div style="display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:26px;margin-top:26px">';

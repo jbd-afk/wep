@@ -56,3 +56,12 @@ Fix de la collision quand l'edition archivee porte la meme annee que l'edition e
 - l'entree archivee est 100% editable (annee, dates, lieu, presences, equipes, matchs, classement, photo),
 - apres un archivage, l'affichage ouvre directement la nouvelle entree archivee,
 - la suppression d'une entree archivee ramene a l'edition en cours.
+
+Prochaine session parametrable (v9)
+------------------------------------
+Refonte de la logique des editions :
+- carte **PROCHAINE SESSION** (onglet Archives, organisateur) : annee, dates, lieu et date de debut (alimente le compte a rebours de l accueil),
+- pilules triees par **annee decroissante**, pilule de la session en cours en premier (suffixe "(en cours)"),
+- **Archiver cette edition** cree l entree d archives avec l annee de la session en cours, puis bascule automatiquement la session sur l annee suivante (ex : archiver 2026 -> session 2027 a parametrer),
+- suppression complete d une pilule archivee (bouton Supprimer de l edition ouverte),
+- l annee de session s affiche partout (onglet Live, projecteur, nouvelles fiches WEPiens).
