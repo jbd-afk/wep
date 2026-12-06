@@ -40,3 +40,11 @@ Pour eviter de gonfler la ressource de sync (limite JSONBin), les photos peuvent
 - L'URL doit commencer par **https://** (les pages perso Free en HTTP sont bloquées en contenu mixte depuis le site en HTTPS).
 - Recommande : depot GitHub `wep-photos` servi par Pages (`https://jbd-afk.github.io/wep-photos/`), ou n'importe quel hebergeur d'images en HTTPS.
 - Dans les donnees partagees, seule l'URL part dans le JSON (quelques octets) au lieu d'une image entiere.
+
+Edition en cours editable (v7)
+------------------------------
+L'edition en cours (annee courante) est aussi modifiable dans l'onglet Archives, mode organisateur :
+- champs **Dates** et **Lieu** (stockes dans les donnees, donc synchronises avec tous les appareils),
+- la page d'accueil (bandeau compte a rebours) affiche automatiquement ces valeurs,
+- le bouton "Archiver cette edition" pre-remplit les dates/lieu de la nouvelle entree d'archives.
+Les equipes, matchs et classement de l'edition en cours restent geres dans l'onglet Le live (donnees vivantes) et sont figes au moment de l'archivage.

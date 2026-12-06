@@ -77,6 +77,8 @@ var DEF={
    rs:[{t:'Rouge',p:9,w:3,l:0},{t:'Bleu',p:6,w:2,l:1}]}]
 };
 var S=JSON.parse(localStorage.getItem('wep-site')||'null')||JSON.parse(JSON.stringify(DEF));
+if(!S.meta)S.meta={};
+function setMeta(f,v){S.meta[f]=(v||'').trim();save();render();}
 var TABS=[['scoreboard','Scoreboard'],['accueil','Accueil'],['fil','Le fil WEP'],['live','Le live'],['membres','Les WEPiens'],['archives','Les archives']];
 var tab='scoreboard',ed='2026';
 var ORGA_CODE='wep2026';
@@ -229,7 +231,7 @@ function fillScoreStatics(){
 // ---------- Accueil ----------
 function vHome(){
  var days=Math.max(0,Math.ceil((WEP_START-Date.now())/86400000));
- var h='<div class="card" style="text-align:center;background:var(--dark);color:#fff;border:0"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#94a3b8">Prochain WEP</div><div style="font-size:46px;font-weight:900">'+days+' jours</div><div style="font-size:12px;color:#94a3b8">11-13 juin 2027 &middot; lieu a venir</div></div>';
+ var h='<div class="card" style="text-align:center;background:var(--dark);color:#fff;border:0"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#94a3b8">Prochain WEP</div><div style="font-size:46px;font-weight:900">'+days+' jours</div><div style="font-size:12px;color:#94a3b8">'+(S.meta.dt||'11-13 juin 2027')+' &middot; '+(S.meta.pl||'lieu a venir')+'</div></div>';
  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="card"><div class="h">DERNIERES NOUVELLES</div>';
  S.news.slice(0,3).forEach(function(n){h+='<div style="font-size:13px;padding:4px 0"><b style="font-size:10px;color:#94a3b8">'+esc(n.dt)+'</b> '+esc(n.tx.slice(0,80))+'...</div>';});
  h+='</div><div class="card"><div class="h">PROCHAINS RENDEZ-VOUS</div>';
@@ -354,7 +356,9 @@ function vArch(){
  h+='</div>';
  if(ed===YEAR){
   var sd=stnds();
-  h+='<div class="card"><div class="h">EDITION '+YEAR+'</div><div style="font-size:13px;padding:2px 0"><b>Dates :</b> 11-13 juin 2027 (a confirmer)</div><div style="font-size:13px;padding:2px 0"><b>Lieu :</b> a venir</div>';
+  h+='<div class="card"><div class="h">EDITION '+YEAR+'</div>';
+  if(orga){h+='<div class="row"><b style="font-size:11px;color:#64748b">Dates</b><input style="flex:1;font-size:12px" placeholder="ex : 11-13 juin 2027" value="'+esc(S.meta.dt||'')+'" onchange="setMeta(\'dt\',this.value)"><b style="font-size:11px;color:#64748b">Lieu</b><input style="flex:1;font-size:12px" placeholder="a venir" value="'+esc(S.meta.pl||'')+'" onchange="setMeta(\'pl\',this.value)"></div>';}
+  else{h+='<div style="font-size:13px;padding:2px 0"><b>Dates :</b> '+(S.meta.dt||'a confirmer')+'</div><div style="font-size:13px;padding:2px 0"><b>Lieu :</b> '+(S.meta.pl||'a venir')+'</div>';}
   h+='<div class="h" style="margin-top:12px">EQUIPES (composition de l\'edition)</div>';
   S.teams.forEach(function(t){h+='<div class="row" style="justify-content:space-between;font-size:13px;padding:3px 0">'+tp(t)+'<span style="color:#64748b;font-size:12px">'+esc(t.mb.map(function(i){var p=pe(i);return p?pal(p):'?';}).join(', '))+'</span></div>';});
   h+='<div class="h" style="margin-top:12px">CLASSEMENT EN DIRECT</div>';
@@ -449,7 +453,7 @@ function edPhotoPick(inp,yr){var f=inp.files&&inp.files[0];if(!f)return;
  rd.readAsDataURL(f);inp.value='';}
 function snapshotEdition(){if(!confirm('Archiver l\'edition '+YEAR+' avec les equipes et le classement actuels ? Elle apparaitra dans les archives (dates et lieu a saisir ensuite).'))return;
  var sd=stnds();
- S.past.unshift({yr:YEAR,dt:'(a saisir)',pl:'(a saisir)',pr:S.people.filter(function(p){return p.yrs.indexOf(YEAR)>=0;}).map(function(p){return p.id;}),
+ S.past.unshift({yr:YEAR,dt:S.meta.dt||'(a saisir)',pl:S.meta.pl||'(a saisir)',pr:S.people.filter(function(p){return p.yrs.indexOf(YEAR)>=0;}).map(function(p){return p.id;}),
   tm:S.teams.map(function(t){return {nm:t.nm,co:t.co,mb:t.mb.slice()};}),
   rs:sd.map(function(r){return {t:r.nm,p:r.p,w:r.w,l:r.l};}),
   ms:S.matches.filter(function(m){return m.st==='done';}).map(function(m){return {di:m.di,ta:(te(m.a)||{nm:'?'}).nm,tb:(te(m.b)||{nm:'?'}).nm,sa:m.sa||0,sb:m.sb||0};})});
