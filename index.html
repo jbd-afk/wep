@@ -80,7 +80,7 @@ var S=JSON.parse(localStorage.getItem('wep-site')||'null')||JSON.parse(JSON.stri
 if(!S.meta)S.meta={};
 function setMeta(f,v){S.meta[f]=(v||'').trim();save();render();}
 var TABS=[['scoreboard','Scoreboard'],['accueil','Accueil'],['fil','Le fil WEP'],['live','Le live'],['membres','Les WEPiens'],['archives','Les archives']];
-var tab='scoreboard',ed='2026';
+var tab='scoreboard',ed='cur';
 var ORGA_CODE='wep2026';
 var qs=(location.search||'').replace('?','').split('&'),i;
 var orga=false;
@@ -351,10 +351,11 @@ function vArch(){
  if(orga&&window.newEd){h+='<div class="card" style="border:2px solid var(--dark)"><div class="h">EDITION (SAISIE)</div><div class="row"><input id="neyr" placeholder="Annee" style="width:80px" value="'+esc(window.edDraft&&window.edDraft.yr||'')+'"><input id="nedt" placeholder="Dates (ex: 12-14 juin 2026)" style="width:220px" value="'+esc(window.edDraft&&window.edDraft.dt||'')+'"><input id="nepl" placeholder="Lieu" style="width:220px" value="'+esc(window.edDraft&&window.edDraft.pl||'')+'"></div><div class="row" style="margin-top:8px"><button class="b" onclick="saveEdition()">Enregistrer</button><button class="o" onclick="window.newEd=false;window.editYr=null;render()">Annuler</button></div></div>';}
  if(orga){h+='<div class="row" style="margin-bottom:10px"><button class="b" onclick="addEditionForm()">+ Nouvelle edition (archives)</button></div>';}
  h+='<div class="row">';
- [YEAR].concat(S.past.map(function(e){return e.yr;})).forEach(function(y){
-  h+='<button class="o" style="border-radius:999px'+(ed===y?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="ed=\''+y+'\';render()">'+y+'</button>';});
+ h+='<button class="o" style="border-radius:999px'+(ed==='cur'?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="ed=\'cur\';render()">'+YEAR+' (en cours)</button>';
+ S.past.forEach(function(x){
+  h+='<button class="o" style="border-radius:999px'+(ed==='y:'+x.yr?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="ed=\'y:'+x.yr+'\';render()">'+x.yr+(x.yr===YEAR?' (archives)':'')+'</button>';});
  h+='</div>';
- if(ed===YEAR){
+ if(ed==='cur'){
   var sd=stnds();
   h+='<div class="card"><div class="h">EDITION '+YEAR+'</div>';
   if(orga){h+='<div class="row"><b style="font-size:11px;color:#64748b">Dates</b><input style="flex:1;font-size:12px" placeholder="ex : 11-13 juin 2027" value="'+esc(S.meta.dt||'')+'" onchange="setMeta(\'dt\',this.value)"><b style="font-size:11px;color:#64748b">Lieu</b><input style="flex:1;font-size:12px" placeholder="a venir" value="'+esc(S.meta.pl||'')+'" onchange="setMeta(\'pl\',this.value)"></div>';}
@@ -366,7 +367,9 @@ function vArch(){
   h+='</div>';
   if(orga){h+='<div class="row" style="margin-top:10px"><button class="b" onclick="snapshotEdition()">Archiver cette edition (equipes + classement du moment)</button></div>';}
  }else{
-  var e=null;S.past.forEach(function(x){if(x.yr===ed)e=x;});
+  var e=edObj();
+  if(!e){h+='<div class="card">Edition introuvable.</div>';}
+  if(e){
   h+='<div class="card"><div class="h">EDITION '+e.yr+'</div>';
   if(orga){h+='<div class="row"><input id="edyr" style="width:70px;font-size:12px" value="'+esc(e.yr)+'" onchange="setEdYr(this.value)" title="Annee"><input id="eddt" style="flex:1;font-size:12px" value="'+esc(e.dt)+'" placeholder="Dates" onchange="setEd(\'dt\',this.value)"><input id="edpl" style="flex:1;font-size:12px" value="'+esc(e.pl)+'" placeholder="Lieu" onchange="setEd(\'pl\',this.value)"></div>';}
   else{h+='<div style="font-size:13px;padding:2px 0"><b>Dates :</b> '+esc(e.dt)+'</div><div style="font-size:13px;padding:2px 0"><b>Lieu :</b> '+esc(e.pl)+'</div>';}
@@ -407,6 +410,7 @@ function vArch(){
    +'<div class="row" style="margin-top:6px"><input style="flex:1;font-size:11px" placeholder="ou photo par URL (https://...)" value="'+esc(e.img&&e.img.indexOf('data:')!==0?e.img:'')+'" onchange="setEd(\'img\',this.value.trim()||null);render()"></div>'
    +(e.img?'<button class="o" style="color:#b91c1c;font-size:11px;margin-top:4px" onclick="setEd(\'img\',null);render()">Retirer la photo</button>':'');}
   h+='</div>';
+  }
  }
  h+='<div class="card"><div class="h">BILAN GLOBAL</div>';
  S.people.forEach(function(p){h+='<div class="row" style="justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)"><span>'+esc(p.fn+' '+p.ln)+'</span><span style="color:#64748b">'+p.yrs.length+' editions</span></div>';});
@@ -421,14 +425,14 @@ function saveEdition(){var yr=(document.getElementById('neyr').value||'').trim()
  if(!yr)return;var dt=(document.getElementById('nedt').value||'').trim(),pl=(document.getElementById('nepl').value||'').trim();
  if(window.editYr){S.past.forEach(function(x){if(x.yr===window.editYr){x.yr=yr;x.dt=dt;x.pl=pl;}});}
  else{S.past.push({yr:yr,dt:dt,pl:pl,pr:[],tm:[],rs:[]});}
- window.newEd=false;window.editYr=null;window.edDraft=null;ed=yr;save();render();}
+ window.newEd=false;window.editYr=null;window.edDraft=null;ed='y:'+yr;save();render();}
 function delEdition(yr){if(!confirm('Supprimer l\'edition '+yr+' des archives ?'))return;
- S.past=S.past.filter(function(e){return e.yr!==yr;});if(ed===yr)ed=YEAR;save();render();}
-function edObj(){var e=null;S.past.forEach(function(x){if(x.yr===ed)e=x;});return e;}
+ S.past=S.past.filter(function(e){return e.yr!==yr;});if(ed==='y:'+yr)ed='cur';save();render();}
+function edObj(){if(ed.indexOf('y:')!==0)return null;var y=ed.slice(2);var e=null;S.past.forEach(function(x){if(x.yr===y)e=x;});return e;}
 function setEd(f,v){var e=edObj();if(e){e[f]=v;save();}}
 function setEdYr(v){var e=edObj();v=(v||'').trim();if(!e||!v)return;
  if(S.past.some(function(x){return x.yr===v&&x!==e;})){alert('Une edition '+v+' existe deja.');return;}
- e.yr=v;ed=v;save();render();}
+ e.yr=v;ed='y:'+v;save();render();}
 function togPr(pid){var e=edObj();if(!e)return;var i=e.pr.indexOf(pid);if(i>=0)e.pr.splice(i,1);else e.pr.push(pid);save();render();}
 function togTm(ti,pid){var e=edObj();if(!e||!e.tm[ti])return;var t=e.tm[ti];var i=t.mb.indexOf(pid);if(i>=0)t.mb.splice(i,1);else t.mb.push(pid);save();render();}
 function tmUpd(ti,v){var e=edObj();if(e&&e.tm[ti])e.tm[ti].nm=v;save();}
@@ -457,7 +461,7 @@ function snapshotEdition(){if(!confirm('Archiver l\'edition '+YEAR+' avec les eq
   tm:S.teams.map(function(t){return {nm:t.nm,co:t.co,mb:t.mb.slice()};}),
   rs:sd.map(function(r){return {t:r.nm,p:r.p,w:r.w,l:r.l};}),
   ms:S.matches.filter(function(m){return m.st==='done';}).map(function(m){return {di:m.di,ta:(te(m.a)||{nm:'?'}).nm,tb:(te(m.b)||{nm:'?'}).nm,sa:m.sa||0,sb:m.sb||0};})});
- window.newEd=false;window.editYr=null;ed=YEAR;save();render();}
+ window.newEd=false;window.editYr=null;ed='y:'+YEAR;save();render();}
 
 // ---------- Projecteur plein ecran ----------
 var slide=0;

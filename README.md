@@ -48,3 +48,11 @@ L'edition en cours (annee courante) est aussi modifiable dans l'onglet Archives,
 - la page d'accueil (bandeau compte a rebours) affiche automatiquement ces valeurs,
 - le bouton "Archiver cette edition" pre-remplit les dates/lieu de la nouvelle entree d'archives.
 Les equipes, matchs et classement de l'edition en cours restent geres dans l'onglet Le live (donnees vivantes) et sont figes au moment de l'archivage.
+
+Pilules editions distinguees (v8)
+----------------------------------
+Fix de la collision quand l'edition archivee porte la meme annee que l'edition en cours (ex : archiver 2026 pendant 2026) :
+- pilule "2026 (en cours)" et pilule "2026 (archives)" sont desormais separees et selectionnables,
+- l'entree archivee est 100% editable (annee, dates, lieu, presences, equipes, matchs, classement, photo),
+- apres un archivage, l'affichage ouvre directement la nouvelle entree archivee,
+- la suppression d'une entree archivee ramene a l'edition en cours.
