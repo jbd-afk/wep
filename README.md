@@ -65,3 +65,7 @@ Refonte de la logique des editions :
 - **Archiver cette edition** cree l entree d archives avec l annee de la session en cours, puis bascule automatiquement la session sur l annee suivante (ex : archiver 2026 -> session 2027 a parametrer),
 - suppression complete d une pilule archivee (bouton Supprimer de l edition ouverte),
 - l annee de session s affiche partout (onglet Live, projecteur, nouvelles fiches WEPiens).
+
+## v11
+- Archivage : si l'annee figure deja dans les archives, l'archivage propose de REMPLACER l'edition existante par l'etat actuel (equipes, matchs, classement) au lieu de la refuser. La session passe ensuite a l'annee suivante.
+- Version affichee : v11 (anti-cache).

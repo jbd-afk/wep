@@ -41,7 +41,7 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </head>
 <body>
 <header>
-  <div><h1 id="logoWrap">WEP &#127936;</h1><p id="sub">Le week-end annuel &middot; souvenirs &amp; live &middot; v10</p></div>
+  <div><h1 id="logoWrap">WEP &#127936;</h1><p id="sub">Le week-end annuel &middot; souvenirs &amp; live &middot; v11</p></div>
   <div class="row"><input type="file" accept="image/*" id="logoFile" style="display:none" onchange="logoPick(this)"><button class="o" id="logoBtn" title="Changer le logo" style="display:none">&#128444; Logo</button><button class="o" id="resetBtn" title="Reinitialiser les donnees de cet appareil">↺ Réinit.</button><button class="o" id="modeBtn"></button></div>
 </header>
 <nav id="nav"></nav>
@@ -460,8 +460,9 @@ function edPhotoPick(inp,yr){var f=inp.files&&inp.files[0];if(!f)return;
   img.src=rd.result;};
  rd.readAsDataURL(f);inp.value='';}
 function snapshotEdition(){var ny=String((parseInt(S.next.yr,10)||2026)+1);
- if(S.past.some(function(x){return x.yr===S.next.yr;})){alert('L edition '+S.next.yr+' figure deja dans les archives (doublon refuse). Si la session en cours est en retard sur l annee reelle, change son annee dans la carte PROCHAINE SESSION.');return;}
- if(!confirm('Archiver l edition '+S.next.yr+' avec les equipes et le classement actuels ? La prochaine session passera ensuite a '+ny+' (a parametrer).'))return;
+ var ex=-1;S.past.forEach(function(x,i){if(x.yr===S.next.yr)ex=i;});
+ if(ex>=0){if(!confirm('L edition '+S.next.yr+' figure deja dans les archives. Remplacer son contenu par l etat actuel (equipes, matchs, classement) ? La prochaine session passera a '+ny+'.'))return;S.past.splice(ex,1);}
+ else{if(!confirm('Archiver l edition '+S.next.yr+' avec les equipes et le classement actuels ? La prochaine session passera ensuite a '+ny+' (a parametrer).'))return;}
  var sd=stnds();var ay=S.next.yr;
  S.past.unshift({yr:ay,dt:S.next.dt||'(a saisir)',pl:S.next.pl||'(a saisir)',pr:S.people.filter(function(p){return p.yrs.indexOf(ay)>=0;}).map(function(p){return p.id;}),
   tm:S.teams.map(function(t){return {nm:t.nm,co:t.co,mb:t.mb.slice()};}),
