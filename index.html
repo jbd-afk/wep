@@ -46,7 +46,7 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 13 &middot; <span id="syncFoot"></span></footer>
+<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 14 &middot; <span id="syncFoot"></span></footer>
 <div class="ups" id="ups"></div>
 <script>
 'use strict';
@@ -88,8 +88,8 @@ var tab='scoreboard',ed='cur';
 var ORGA_CODE='wep2026';
 // Synchro integree : tout le monde avec le lien recupere les meme donnees.
 // A renseigner par Jean-Baptiste (JSONBin) : URL du bin + cle (X-Master-Key).
-var SYNC_URL='',SYNC_KEY='';   // donnees principales : lecture pour tous, ecriture organisateur uniquement
-var CHAT_URL='',CHAT_KEY='';   // discussion du groupe : lecture+ecriture pour tous
+var SYNC_URL='https://api.jsonbin.io/v3/b/6b2fa70227a63f3294db0996',SYNC_KEY='$2a$10$1etzfHBwHG8AFnnMSuwL7OSYR6w5E0TLbqMXjMO95Xn51lwDXEjPm';   // donnees principales : lecture pour tous, ecriture organisateur uniquement
+var CHAT_URL='https://api.jsonbin.io/v3/b/6b2fa71e20bef432c7463fc3',CHAT_KEY='$2a$10$1etzfHBwHG8AFnnMSuwL7OSYR6w5E0TLbqMXjMO95Xn51lwDXEjPm';   // discussion du groupe : lecture+ecriture pour tous
 var qs=(location.search||'').replace('?','').split('&'),i;
 var orga=false;
 for(i=0;i<qs.length;i++){if(qs[i]==='orga='+ORGA_CODE)orga=true;}

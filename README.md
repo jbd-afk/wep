@@ -79,3 +79,7 @@ Refonte de la logique des editions :
 - Lecture pour tous, ecriture reservee au lien organisateur : en mode spectateur, toute modification est bloquee (message explicatif) et le bouton Partager est inactif.
 - Discussion du groupe facon WhatsApp dans le Fil WEP : messages partages via un bin JSONBin separe, auteur choisi dans la liste des WEPiens (memorise par appareil), bulles a droite pour ses propres messages, fusion des messages par id (pas de perte entre appareils), suppression organisateur propagee par tombstones. Rafraichissement toutes les 15 s quand le fil est ouvert.
 - Header epure : logo seul, le titre est supprime ; la version passe en pied de page discret avec l etat de synchro.
+
+## v14
+- Cles JSONBin integree : `SYNC_URL` = bin wep-data, `CHAT_URL` = bin wep-chat, cle X-Master-Key commune. La synchro est desormais active pour tout appareil ouvrant le lien, sans configuration.
+- Initialisation : a la premiere ouverture en mode organisateur, cliquer « Partager » pour ecrire les donnees locales dans wep-data. Le bin wep-chat s initialise au premier message.
