@@ -678,3 +678,74 @@ function drawProj(){
  el.innerHTML=h;
 }
 
+// ---------- Noyau ----------
+function nav(){var n=document.getElementById('nav');var h='';
+ TABS.forEach(function(t){h+='<button class="'+(tab===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';});
+ n.innerHTML=h;}
+function go(t){tab=t;nav();render();}
+function render(){var app=document.getElementById('app');if(!app)return;syncBadge();syncFoot();
+ var h='';
+ if(tab==='scoreboard')h=vScore();
+ if(tab==='accueil')h=vHome();
+ if(tab==='fil')h=vNews();
+ if(tab==='live')h=vLive();
+ if(tab==='membres')h=vMembers();
+ if(tab==='archives')h=vArch();
+ app.innerHTML=h;
+ var mb=document.getElementById('modeBtn');
+ if(mb)mb.textContent=orga?'Mode organisateur OK':'Mode spectateur';
+ var rb=document.getElementById('resetBtn');if(rb)rb.style.display=orga?'':'none';
+ var lb2=document.getElementById('logoBtn');if(lb2)lb2.style.display=orga?'':'none';
+ if(tab==='membres'&&orga){var abtn=document.getElementById('maddbtn'),acbtn=document.getElementById('mcancelbtn');
+  if(abtn)abtn.textContent=editId?'Enregistrer':'Ajouter';
+  if(acbtn)acbtn.style.display=editId?'':'none';
+  if(editId){var ep=pe(editId);
+   if(ep){document.getElementById('mfn').value=ep.fn;document.getElementById('mmln').value=ep.ln;
+    document.getElementById('mal').value=ep.al||'';document.getElementById('mbd').value=ep.bd||'';
+    var pu=document.getElementById('pimgu');if(pu)pu.value=(ep.img&&ep.img.indexOf('data:')!==0)?ep.img:'';}}}
+ if(tab==='scoreboard'){fillScoreLive();fillScoreStatics();}
+ if(tab==='fil'){fillChat();}
+}
+function delPerson(id){if(!confirm('Supprimer ce WEPien ? Il sera retire des equipes et des matchs.'))return;
+ S.people=S.people.filter(function(p){return p.id!==id;});
+ S.teams.forEach(function(t){t.mb=t.mb.filter(function(i){return i!==id;});});
+ S.matches.forEach(function(m){m.pa=m.pa.filter(function(i){return i!==id;});m.pb=m.pb.filter(function(i){return i!==id;});});
+ save();render();}
+function delTeam(id){if(!confirm('Supprimer cette equipe ? Ses matchs seront aussi supprimes.'))return;
+ S.teams=S.teams.filter(function(t){return t.id!==id;});
+ S.matches=S.matches.filter(function(m){return m.a!==id&&m.b!==id;});
+ save();render();}
+function delMatch(id){if(!confirm('Supprimer ce match ?'))return;
+ S.matches=S.matches.filter(function(m){return m.id!==id;});save();render();}
+function delNews(id){if(!confirm('Supprimer cette publication ?'))return;
+ S.news=S.news.filter(function(n){return n.id!==id;});save();render();}
+document.getElementById('modeBtn').onclick=function(){alert(orga?'Tu es deja en mode organisateur (lien organisateur).':'Mode organisateur : ouvre le lien organisateur (avec le code).');};
+function applyLogo(){var l=localStorage.getItem('wep-logo');var w=document.getElementById('logoWrap');
+ if(!w)return;if(l){w.innerHTML='<img src="'+l+'" alt="WEP" style="max-height:88px;vertical-align:middle;border-radius:8px">';}
+ else{w.innerHTML='WEP &#127936;';}}
+function logoPick(input){var f=input.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){var img=new Image();img.onload=function(){var c=document.createElement('canvas');var maxW=420,scale=Math.min(1,maxW/img.width);
+  c.width=img.width*scale;c.height=img.height*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  localStorage.setItem('wep-logo',c.toDataURL('image/png'));applyLogo();};
+  img.src=r.result;};r.readAsDataURL(f);}
+function logoDel(){localStorage.removeItem('wep-logo');applyLogo();}
+document.getElementById('logoBtn').onclick=function(){document.getElementById('logoFile').click();};
+applyLogo();
+document.getElementById('resetBtn').onclick=function(){if(confirm('Reinitialiser toutes les donnees de cet appareil et revenir aux donnees par defaut du code ?')){localStorage.removeItem('wep-site');location.reload();}};
+ syncBadge();syncFoot();pullSync(true);pullChat(true);
+ setInterval(function(){pullSync(true);},20000);
+ setInterval(function(){if(tab==='fil')pullChat(true);},15000);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){pullSync(true);pullChat(true);}});
+var savedTab=sessionStorage.getItem('wep-tab');
+if(savedTab){tab=savedTab;sessionStorage.removeItem('wep-tab');}
+nav();render();
+setInterval(function(){
+ var c=document.getElementById('clock');if(c)c.textContent=new Date().toLocaleTimeString('fr-FR');
+ var lchr=document.getElementById('lchr'),lsco=document.getElementById('lsco');
+ var live=S.matches.filter(function(m){return m.st==='live';})[0];
+ if(live&&lchr){lchr.innerHTML='&#9201; '+(live.ts?nfmt(Date.now()-live.ts):'--:--');}
+ if(live&&lsco){lsco.textContent=(live.sa||0)+' - '+(live.sb||0);}
+},1000);
+</script>
+</body>
+</html>
