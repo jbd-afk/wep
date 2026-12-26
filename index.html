@@ -46,7 +46,7 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 14 &middot; <span id="syncFoot"></span></footer>
+<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 15 &middot; <span id="syncFoot"></span></footer>
 <div class="ups" id="ups"></div>
 <script>
 'use strict';
@@ -93,6 +93,9 @@ var CHAT_URL='https://api.jsonbin.io/v3/b/6b2fa71e20bef432c7463fc3',CHAT_KEY='$2
 var qs=(location.search||'').replace('?','').split('&'),i;
 var orga=false;
 for(i=0;i<qs.length;i++){if(qs[i]==='orga='+ORGA_CODE)orga=true;}
+var urlPid='';
+for(i=0;i<qs.length;i++){if(qs[i].indexOf('p=')===0)urlPid=qs[i].slice(2);}
+if(urlPid){localStorage.setItem('wep-pid',urlPid);localStorage.setItem('wep-plock','1');}
 var orgaLink=location.href.split('?')[0].split('#')[0]+'?orga='+ORGA_CODE;
 var roWarned=false;
 function save(){if(!orga){if(!roWarned){roWarned=true;alert('Mode consultation : les modifications sont reservees au lien organisateur. Seule la discussion du groupe est ouverte a tous.');}try{var l=localStorage.getItem('wep-site');if(l)S=JSON.parse(l);}catch(e){}render();return;}localStorage.setItem('wep-site',JSON.stringify(S));schPush();}
@@ -317,6 +320,7 @@ function vNews(){
  var h='';
  h+=vSyncBox();
  if(orga){h+='<div class="card" style="background:#fffbeb;border-color:#fde68a"><div class="h">LIENS A PARTAGER</div><div style="font-size:12px"><b>Consultation (WEPiens) :</b> spectateur : lecture de toutes les donnees + discussion du groupe. Modifications reservees a l organisateur.<br><span style="word-break:break-all">'+esc(location.href.split('?')[0].split('#')[0])+'</span></div><div style="font-size:12px;margin-top:6px"><b>Organisateur (a garder prive) :</b> lien avec code '+esc(ORGA_CODE)+'<br><span style="word-break:break-all">'+esc(orgaLink)+'</span></div></div>';}
+ if(orga){h+='<div class="card"><div class="h">LIENS PERSONNELS (un par WEPien)</div><div style="font-size:11px;color:#64748b;margin-bottom:6px">Chaque lien identifie automatiquement son destinataire dans la discussion : pas de nom a choisir. A envoyer a chacun.</div>';S.people.forEach(function(p){var l=location.href.split('?')[0].split('#')[0]+'?p='+p.id;h+='<div style="font-size:12px;padding:3px 0"><b>'+esc(pal(p))+'</b> : <span style="word-break:break-all;color:#475569">'+esc(l)+'</span></div>';});h+='</div>';}
  if(orga){h+='<div class="card"><textarea id="ndraft" rows="2" placeholder="Une actu, une annonce, un souvenir..."></textarea><div style="margin-top:8px"><button class="b" onclick="postNews()">Publier</button></div></div>';}
  S.news.forEach(function(n){
   h+='<div class="card" style="'+(n.pin?'border:2px solid var(--dark)':'')+'"><div class="row"><b style="font-size:13px">'+esc(n.au)+'</b><span style="font-size:11px;color:#94a3b8">'+esc(n.dt)+'</span>'+(n.pin?'<span class="badge b-done">Annonce</span>':'')+(orga?'<button class="o" style="font-size:10px;margin-left:auto;color:#b91c1c" onclick="delNews('+n.id+')">Supprimer</button>':'')+'</div>';
@@ -332,7 +336,9 @@ function vNews(){
  if(!chatOk())h+='<div style="font-size:12px;color:#b91c1c">Discussion non configuree : URL/cle du bin de chat absentes du code.</div>';
  h+='<div id="chatMsgs" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;margin:6px 0"></div>';
  var opts='';S.people.forEach(function(p){opts+='<option value="'+p.id+'"'+(String(p.id)===String(myPid())?' selected':'')+'>'+esc(pal(p))+'</option>';});
- h+='<div class="row"><select id="chatWho" style="font-size:12px;max-width:130px">'+opts+'</select><input id="chatTx" style="flex:1;font-size:13px" placeholder="Ecrire un message..." onkeydown="if(event.key===\'Enter\')postChat()"><button class="b" onclick="postChat()">Envoyer</button></div>';
+ var lock=localStorage.getItem('wep-plock')==='1'&&peStr(myPid());
+ var who=lock?'<input type="hidden" id="chatWho" value="'+esc(String(myPid()))+'"><b style="font-size:12px;align-self:center">&#128100; '+esc(pal(peStr(myPid())))+'</b>':'<select id="chatWho" style="font-size:12px;max-width:130px">'+opts+'</select>';
+ h+='<div class="row">'+who+'<input id="chatTx" style="flex:1;font-size:13px" placeholder="Ecrire un message..." onkeydown="if(event.key===\'Enter\')postChat()"><button class="b" onclick="postChat()">Envoyer</button></div>';
  h+='<div style="font-size:11px;color:#94a3b8;margin-top:4px" id="chatLit">'+(chatOk()?'Messages partages avec tout le groupe, sur tous les appareils.':'')+'</div></div>';
  return h;
 }

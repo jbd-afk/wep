@@ -83,3 +83,8 @@ Refonte de la logique des editions :
 ## v14
 - Cles JSONBin integree : `SYNC_URL` = bin wep-data, `CHAT_URL` = bin wep-chat, cle X-Master-Key commune. La synchro est desormais active pour tout appareil ouvrant le lien, sans configuration.
 - Initialisation : a la premiere ouverture en mode organisateur, cliquer « Partager » pour ecrire les donnees locales dans wep-data. Le bin wep-chat s initialise au premier message.
+
+## v15
+- Liens personnels `?p=<id>` : chaque WEPien recoit son propre lien qui l identifie automatiquement dans la discussion (nom verrouille, plus de liste a choisir). Memorise par appareil (`wep-pid`/`wep-plock`).
+- Encadr organisateur « LIENS PERSONNELS » dans le Fil WEP : genere la liste des liens individuels pour chaque WEPien, a copier/envoyer a chacun.
+- Sans lien personnel, le choix du nom dans la liste reste propose.
