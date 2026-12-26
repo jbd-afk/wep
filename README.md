@@ -73,3 +73,9 @@ Refonte de la logique des editions :
 ## v12
 - Presences des editions archivees : le compteur ne compte plus que les participants qui existent encore dans la liste des WEPiens (les IDs orphelins d anciens profils supprimes ne gonflent plus le nombre). Listes spectateur epurees (plus de "?"), meme correction sur l accueil et le placeholder photo.
 - Version affichee : v12 (anti-cache).
+
+## v13
+- Synchro integree au code : constantes `SYNC_URL`/`SYNC_KEY` (donnees principales) et `CHAT_URL`/`CHAT_KEY` (discussion) en tete de script. Tout appareil ouvert avec le lien recupere automatiquement les donnees partagees (pull au demarrage, toutes les 20 s, au retour sur la page). A renseigner avec des bins JSONBin.
+- Lecture pour tous, ecriture reservee au lien organisateur : en mode spectateur, toute modification est bloquee (message explicatif) et le bouton Partager est inactif.
+- Discussion du groupe facon WhatsApp dans le Fil WEP : messages partages via un bin JSONBin separe, auteur choisi dans la liste des WEPiens (memorise par appareil), bulles a droite pour ses propres messages, fusion des messages par id (pas de perte entre appareils), suppression organisateur propagee par tombstones. Rafraichissement toutes les 15 s quand le fil est ouvert.
+- Header epure : logo seul, le titre est supprime ; la version passe en pied de page discret avec l etat de synchro.

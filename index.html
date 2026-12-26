@@ -41,11 +41,12 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </head>
 <body>
 <header>
-  <div><h1 id="logoWrap">WEP &#127936;</h1><p id="sub">Le week-end annuel &middot; souvenirs &amp; live &middot; v12</p></div>
+  <div><h1 id="logoWrap">WEP &#127936;</h1></div>
   <div class="row"><input type="file" accept="image/*" id="logoFile" style="display:none" onchange="logoPick(this)"><button class="o" id="logoBtn" title="Changer le logo" style="display:none">&#128444; Logo</button><button class="o" id="resetBtn" title="Reinitialiser les donnees de cet appareil">↺ Réinit.</button><button class="o" id="modeBtn"></button></div>
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
+<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 13 &middot; <span id="syncFoot"></span></footer>
 <div class="ups" id="ups"></div>
 <script>
 'use strict';
@@ -85,17 +86,23 @@ function setNext(f,v){S.next[f]=(typeof v==='string'?v.trim():v);save();render()
 var TABS=[['scoreboard','Scoreboard'],['accueil','Accueil'],['fil','Le fil WEP'],['live','Le live'],['membres','Les WEPiens'],['archives','Les archives']];
 var tab='scoreboard',ed='cur';
 var ORGA_CODE='wep2026';
+// Synchro integree : tout le monde avec le lien recupere les meme donnees.
+// A renseigner par Jean-Baptiste (JSONBin) : URL du bin + cle (X-Master-Key).
+var SYNC_URL='',SYNC_KEY='';   // donnees principales : lecture pour tous, ecriture organisateur uniquement
+var CHAT_URL='',CHAT_KEY='';   // discussion du groupe : lecture+ecriture pour tous
 var qs=(location.search||'').replace('?','').split('&'),i;
 var orga=false;
 for(i=0;i<qs.length;i++){if(qs[i]==='orga='+ORGA_CODE)orga=true;}
 var orgaLink=location.href.split('?')[0].split('#')[0]+'?orga='+ORGA_CODE;
-function save(){localStorage.setItem('wep-site',JSON.stringify(S));schPush();}
-var SYU=localStorage.getItem('wep-syncu')||'',SYK=localStorage.getItem('wep-synck')||'';
+var roWarned=false;
+function save(){if(!orga){if(!roWarned){roWarned=true;alert('Mode consultation : les modifications sont reservees au lien organisateur. Seule la discussion du groupe est ouverte a tous.');}try{var l=localStorage.getItem('wep-site');if(l)S=JSON.parse(l);}catch(e){}render();return;}localStorage.setItem('wep-site',JSON.stringify(S));schPush();}
+var SYU=localStorage.getItem('wep-syncu')||SYNC_URL,SYK=localStorage.getItem('wep-synck')||SYNC_KEY;
 var pushT=null,syncing=false,syncingIn=false;
 function syncOk(){return !!(SYU&&SYK);}
 function schPush(){if(!syncOk()||syncingIn)return;clearTimeout(pushT);pushT=setTimeout(function(){pushSync(true);},4000);}
 function syncBadge(){var e=document.getElementById('syncLit');if(e)e.innerHTML=syncOk()?(S._sync?'&#9989; Derniere sync : '+new Date(S._sync).toLocaleString('fr-FR'):'&#128257; Sync configuree, pas encore partagee'):'&#9888; Sync non configuree : donnees locales a cet appareil';}
 async function pushSync(quiet){
+ if(!orga){if(!quiet)alert('Seul le lien organisateur peut partager des modifications.');return;}
  if(!syncOk()){if(!quiet)alert('Renseigne l\'URL et la cle de sync dans le Fil WEP.');return;}
  if(syncing)return;
  syncing=true;
@@ -130,9 +137,10 @@ async function saveSyncCfg(){
  if(syncOk())pullSync(false);
 }
 function vSyncBox(){var h='<div class="card" id="syncView"><div class="h">SYNCHRONISATION</div>';
- if(orga){h+='<div style="font-size:12px;margin-bottom:6px">URL de sync (GET+PUT JSON type JSONBin/Supabase) et cle (en-tete X-Master-Key) :</div><input id="syu" placeholder="URL de sync" style="width:100%;margin-bottom:4px" value="'+esc(SYU)+'"><input id="syk" type="password" placeholder="Cle" style="width:100%;margin-bottom:6px" value="'+esc(SYK)+'"><button class="b" onclick="saveSyncCfg()">Enregistrer la config</button>';}
+ if(orga){h+='<div style="font-size:12px;margin-bottom:6px">Configuration avancee (la synchro est sinon integree au code, valide pour tous les appareils) - URL JSONBin et cle X-Master-Key :</div><input id="syu" placeholder="URL de sync" style="width:100%;margin-bottom:4px" value="'+esc(SYU)+'"><input id="syk" type="password" placeholder="Cle" style="width:100%;margin-bottom:6px" value="'+esc(SYK)+'"><button class="b" onclick="saveSyncCfg()">Enregistrer la config</button>';}
  h+='<div class="row" style="margin-top:8px"><button class="o" onclick="pullSync(false)">&#11015; Recuperer</button><button class="o" onclick="pushSync(false)">&#11014; Partager</button></div><span id="syncLit" style="font-size:11px;color:#64748b"></span></div>';
  return h;}
+function syncFoot(){var f=document.getElementById('syncFoot');if(f)f.textContent=syncOk()?'synchro partagee active':'donnees locales (synchro non configuree)';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function pe(id){for(var i=0;i<S.people.length;i++){if(S.people[i].id===id)return S.people[i];}return null;}
 function prN(e){return (e.pr||[]).filter(function(i){return !!pe(i);}).length;}
@@ -247,11 +255,68 @@ function vHome(){
  return h;
 }
 
+// ---------- Discussion du groupe (bin JSONBin separe, ouvert a tous) ----------
+var CHU=localStorage.getItem('wep-chatu')||CHAT_URL,CHK=localStorage.getItem('wep-chatk')||CHAT_KEY;
+var CHAT=[],CHDEL=[];
+try{CHAT=JSON.parse(localStorage.getItem('wep-chat')||'[]');CHDEL=JSON.parse(localStorage.getItem('wep-chatdel')||'[]');}catch(e){}
+function chatOk(){return !!(CHU&&CHK);}
+function chatCache(){try{localStorage.setItem('wep-chat',JSON.stringify(CHAT));localStorage.setItem('wep-chatdel',JSON.stringify(CHDEL));}catch(e){}}
+function peStr(id){var r=null;S.people.forEach(function(x){if(String(x.id)===String(id))r=x;});return r;}
+function chatMerge(d){
+ var msgs=(d&&d.messages)||[],dels=(d&&d.del)||[];
+ dels.forEach(function(id){if(CHDEL.indexOf(id)<0)CHDEL.push(id);});
+ msgs.forEach(function(m){if(CHDEL.indexOf(m.id)>=0)return;var found=false;CHAT.forEach(function(x){if(x.id===m.id)found=true;});if(!found)CHAT.push(m);});
+ CHAT=CHAT.filter(function(m){return CHDEL.indexOf(m.id)<0;});
+ CHAT.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+}
+async function pullChat(quiet){
+ if(!chatOk())return;
+ try{
+  var r=await fetch(CHU,{cache:'no-store',headers:{'X-Master-Key':CHK}});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  var d=await r.json();if(d&&d.record)d=d.record;
+  chatMerge(d);chatCache();if(tab==='fil')fillChat();
+  var l=document.getElementById('chatLit');if(l)l.textContent='Discussion synchronisee avec le groupe.';
+ }catch(e){var l2=document.getElementById('chatLit');if(l2)l2.textContent='Discussion hors ligne : '+e.message;}
+}
+async function pushChat(){
+ if(!chatOk()){alert('Discussion non configuree : URL/cle du bin de chat absentes.');return;}
+ await pullChat(true);
+ try{
+  var r=await fetch(CHU,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':CHK},body:JSON.stringify({messages:CHAT,del:CHDEL,_sync:new Date().toISOString()})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+ }catch(e){alert('Message garde sur cet appareil mais non envoye : '+e.message);}
+ chatCache();if(tab==='fil')fillChat();
+}
+function myPid(){return localStorage.getItem('wep-pid')||'';}
+function postChat(){
+ var tx=document.getElementById('chatTx'),sel=document.getElementById('chatWho');
+ var v=tx.value.trim();if(!v)return;
+ var pid=sel?sel.value:'';var p=peStr(pid);
+ if(p){pid=p.id;localStorage.setItem('wep-pid',String(pid));}
+ CHAT.push({id:Date.now()+'-'+Math.floor(Math.random()*1e6),pid:pid,au:p?pal(p):'WEPien',ts:Date.now(),tx:v});
+ tx.value='';chatCache();fillChat();pushChat();
+}
+function delChat(id){if(!orga)return;if(!confirm('Supprimer ce message pour tout le groupe ?'))return;CHDEL.push(id);CHAT=CHAT.filter(function(m){return m.id!==id;});chatCache();fillChat();pushChat();}
+function fillChat(){
+ var box=document.getElementById('chatMsgs');if(!box)return;
+ var h='',me=myPid();
+ if(!CHAT.length)h+='<div style="font-size:12px;color:#94a3b8">Aucun message. Lance la conversation !</div>';
+ CHAT.forEach(function(m){
+  var mine=(m.pid!==undefined&&me!==''&&String(m.pid)===String(me));
+  var d=new Date(m.ts||0);
+  h+='<div style="align-self:'+(mine?'flex-end':'flex-start')+';max-width:85%;background:'+(mine?'var(--dark)':'#fff')+';color:'+(mine?'#fff':'inherit')+';border:1px solid var(--line);border-radius:12px;padding:7px 10px">'
+   +'<div style="font-size:10px;color:'+(mine?'#cbd5e1':'#94a3b8')+'"><b>'+esc(m.au||'?')+'</b> &middot; '+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+(orga?' <button class="o" style="font-size:9px;color:#b91c1c" onclick="delChat(\''+m.id+'\')">Suppr.</button>':'')+'</div>'
+   +'<div style="font-size:13px;white-space:pre-wrap">'+esc(m.tx)+'</div></div>';
+ });
+ box.innerHTML=h;box.scrollTop=box.scrollHeight;
+}
+
 // ---------- Fil WEP ----------
 function vNews(){
  var h='';
  h+=vSyncBox();
- if(orga){h+='<div class="card" style="background:#fffbeb;border-color:#fde68a"><div class="h">LIENS A PARTAGER</div><div style="font-size:12px"><b>Consultation (WEPiens) :</b> spectateur, tout le monde peut lire, commenter, reagir et demarrer un match.<br><span style="word-break:break-all">'+esc(location.href.split('?')[0].split('#')[0])+'</span></div><div style="font-size:12px;margin-top:6px"><b>Organisateur (a garder prive) :</b> lien avec code '+esc(ORGA_CODE)+'<br><span style="word-break:break-all">'+esc(orgaLink)+'</span></div></div>';}
+ if(orga){h+='<div class="card" style="background:#fffbeb;border-color:#fde68a"><div class="h">LIENS A PARTAGER</div><div style="font-size:12px"><b>Consultation (WEPiens) :</b> spectateur : lecture de toutes les donnees + discussion du groupe. Modifications reservees a l organisateur.<br><span style="word-break:break-all">'+esc(location.href.split('?')[0].split('#')[0])+'</span></div><div style="font-size:12px;margin-top:6px"><b>Organisateur (a garder prive) :</b> lien avec code '+esc(ORGA_CODE)+'<br><span style="word-break:break-all">'+esc(orgaLink)+'</span></div></div>';}
  if(orga){h+='<div class="card"><textarea id="ndraft" rows="2" placeholder="Une actu, une annonce, un souvenir..."></textarea><div style="margin-top:8px"><button class="b" onclick="postNews()">Publier</button></div></div>';}
  S.news.forEach(function(n){
   h+='<div class="card" style="'+(n.pin?'border:2px solid var(--dark)':'')+'"><div class="row"><b style="font-size:13px">'+esc(n.au)+'</b><span style="font-size:11px;color:#94a3b8">'+esc(n.dt)+'</span>'+(n.pin?'<span class="badge b-done">Annonce</span>':'')+(orga?'<button class="o" style="font-size:10px;margin-left:auto;color:#b91c1c" onclick="delNews('+n.id+')">Supprimer</button>':'')+'</div>';
@@ -263,6 +328,12 @@ function vNews(){
   h+='</div><div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px">';
   n.cm.forEach(function(c){h+='<div style="font-size:12px;color:#475569"><b>'+esc(c.au)+' :</b> '+esc(c.tx)+'</div>';});
   h+='<div class="row" style="margin-top:6px"><input id="nc'+n.id+'" style="flex:1;font-size:12px" placeholder="Commenter..."><button class="o" style="font-size:11px" onclick="comment('+n.id+')">Envoyer</button></div></div></div>';});
+ h+='<div class="card"><div class="h">DISCUSSION DU GROUPE</div>';
+ if(!chatOk())h+='<div style="font-size:12px;color:#b91c1c">Discussion non configuree : URL/cle du bin de chat absentes du code.</div>';
+ h+='<div id="chatMsgs" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;margin:6px 0"></div>';
+ var opts='';S.people.forEach(function(p){opts+='<option value="'+p.id+'"'+(String(p.id)===String(myPid())?' selected':'')+'>'+esc(pal(p))+'</option>';});
+ h+='<div class="row"><select id="chatWho" style="font-size:12px;max-width:130px">'+opts+'</select><input id="chatTx" style="flex:1;font-size:13px" placeholder="Ecrire un message..." onkeydown="if(event.key===\'Enter\')postChat()"><button class="b" onclick="postChat()">Envoyer</button></div>';
+ h+='<div style="font-size:11px;color:#94a3b8;margin-top:4px" id="chatLit">'+(chatOk()?'Messages partages avec tout le groupe, sur tous les appareils.':'')+'</div></div>';
  return h;
 }
 function postNews(){var v=document.getElementById('ndraft').value.trim();if(!v)return;
@@ -545,7 +616,7 @@ function nav(){var n=document.getElementById('nav');var h='';
  TABS.forEach(function(t){h+='<button class="'+(tab===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';});
  n.innerHTML=h;}
 function go(t){tab=t;nav();render();}
-function render(){var app=document.getElementById('app');if(!app)return;syncBadge();
+function render(){var app=document.getElementById('app');if(!app)return;syncBadge();syncFoot();
  var h='';
  if(tab==='scoreboard')h=vScore();
  if(tab==='accueil')h=vHome();
@@ -566,6 +637,7 @@ function render(){var app=document.getElementById('app');if(!app)return;syncBadg
     document.getElementById('mal').value=ep.al||'';document.getElementById('mbd').value=ep.bd||'';
     var pu=document.getElementById('pimgu');if(pu)pu.value=(ep.img&&ep.img.indexOf('data:')!==0)?ep.img:'';}}}
  if(tab==='scoreboard'){fillScoreLive();fillScoreStatics();}
+ if(tab==='fil'){fillChat();}
 }
 function delPerson(id){if(!confirm('Supprimer ce WEPien ? Il sera retire des equipes et des matchs.'))return;
  S.people=S.people.filter(function(p){return p.id!==id;});
@@ -593,7 +665,10 @@ function logoDel(){localStorage.removeItem('wep-logo');applyLogo();}
 document.getElementById('logoBtn').onclick=function(){document.getElementById('logoFile').click();};
 applyLogo();
 document.getElementById('resetBtn').onclick=function(){if(confirm('Reinitialiser toutes les donnees de cet appareil et revenir aux donnees par defaut du code ?')){localStorage.removeItem('wep-site');location.reload();}};
- syncBadge();pullSync(true);setInterval(function(){pullSync(true);},60000);
+ syncBadge();syncFoot();pullSync(true);pullChat(true);
+ setInterval(function(){pullSync(true);},20000);
+ setInterval(function(){if(tab==='fil')pullChat(true);},15000);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){pullSync(true);pullChat(true);}});
 var savedTab=sessionStorage.getItem('wep-tab');
 if(savedTab){tab=savedTab;sessionStorage.removeItem('wep-tab');}
 nav();render();
