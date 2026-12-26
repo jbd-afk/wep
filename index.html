@@ -46,7 +46,7 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; V1.17 &middot; <span id="syncFoot"></span></footer>
+<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; V1.18 &middot; <span id="syncFoot"></span></footer>
 <div class="ups" id="ups"></div>
 <script>
 'use strict';
@@ -115,7 +115,7 @@ async function pushSync(quiet){
   var r=await fetch(SYU,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':SYK},body:JSON.stringify(S)});
   if(!r.ok)throw new Error('HTTP '+r.status);
   if(!quiet)alert('Donnees partagees.');
- }catch(e){if(!quiet)alert('Sync impossible : '+e.message);}
+ }catch(e){if(!quiet)alert('Sync impossible vers '+SYU+' : '+e.message+'\nPistes : connexion, bloqueur de contenu (uBlock...), ou config sync ancienne -> lien reinit. en pied de page.');}
  syncing=false;syncBadge();
 }
 async function pullSync(quiet){
@@ -129,7 +129,7 @@ async function pullSync(quiet){
    if((d._sync||'')>(S._sync||'')){syncingIn=true;S=d;try{localStorage.setItem('wep-site',JSON.stringify(S));}catch(e){}syncingIn=false;render();}
    if(!quiet)alert((d._sync||'')>(S._sync||'')?'Donnees recuperees (plus recentes).':'Tes donnees sont deja les plus recentes.');
   }else if(!quiet)alert('La ressource de sync ne contient pas encore de donnees WEP.');
- }catch(e){if(!quiet)alert('Sync impossible : '+e.message);}
+ }catch(e){if(!quiet)alert('Sync impossible vers '+SYU+' : '+e.message+'\nPistes : connexion, bloqueur de contenu (uBlock...), ou config sync ancienne -> lien reinit. en pied de page.');}
  syncBadge();
 }
 async function saveSyncCfg(){
@@ -143,7 +143,10 @@ function vSyncBox(){var h='<div class="card" id="syncView"><div class="h">SYNCHR
  if(orga){h+='<div style="font-size:12px;margin-bottom:6px">Configuration avancee (la synchro est sinon integree au code, valide pour tous les appareils) - URL JSONBin et cle X-Master-Key :</div><input id="syu" placeholder="URL de sync" style="width:100%;margin-bottom:4px" value="'+esc(SYU)+'"><input id="syk" type="password" placeholder="Cle" style="width:100%;margin-bottom:6px" value="'+esc(SYK)+'"><button class="b" onclick="saveSyncCfg()">Enregistrer la config</button>';}
  h+='<div class="row" style="margin-top:8px"><button class="o" onclick="pullSync(false)">&#11015; Recuperer</button><button class="o" onclick="pushSync(false)">&#11014; Partager</button></div><span id="syncLit" style="font-size:11px;color:#64748b"></span></div>';
  return h;}
-function syncFoot(){var f=document.getElementById('syncFoot');if(!f)return;f.textContent=syncOk()?(S._sync?'derniere synchro : '+new Date(S._sync).toLocaleString('fr-FR'):'synchro active, aucune donnee partagee pour le moment'):'donnees locales (synchro non configuree)';}
+function syncFoot(){var f=document.getElementById('syncFoot');if(!f)return;
+ var t=syncOk()?(S._sync?'derniere synchro : '+new Date(S._sync).toLocaleString('fr-FR'):'synchro active, aucune donnee partagee pour le moment'):'donnees locales (synchro non configuree)';
+ f.innerHTML=esc(t)+(orga?' &middot; <a href="#" style="color:#94a3b8" onclick="resetSyncCfg();return false;">reinit. config sync</a>':'');}
+function resetSyncCfg(){if(!confirm('Reinitialiser la configuration de synchro de cet appareil ? Les donnees, elles, sont conservees.'))return;['wep-syncu','wep-synck','wep-chatu','wep-chatk'].forEach(function(k){localStorage.removeItem(k);});location.reload();}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function pe(id){for(var i=0;i<S.people.length;i++){if(String(S.people[i].id)===String(id))return S.people[i];}return null;}
 function prN(e){return (e.pr||[]).filter(function(i){return !!pe(i);}).length;}
@@ -302,7 +305,7 @@ async function pushChat(){
  try{
   var r=await fetch(CHU,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':CHK},body:JSON.stringify({messages:CHAT,del:CHDEL,reacts:REACTS,cmts:CMTS,cmtsDel:CMTSDEL,_sync:new Date().toISOString()})});
   if(!r.ok)throw new Error('HTTP '+r.status);
- }catch(e){alert('Message garde sur cet appareil mais non envoye : '+e.message);}
+ }catch(e){alert('Message garde sur cet appareil mais non envoye vers '+CHU+' : '+e.message);}
  chatCache();if(tab==='fil')fillChat();
 }
 function myPid(){return localStorage.getItem('wep-pid')||'';}
