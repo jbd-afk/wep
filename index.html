@@ -42,11 +42,11 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 <body>
 <header>
   <div><h1 id="logoWrap">WEP &#127936;</h1></div>
-  <div class="row"><input type="file" accept="image/*" id="logoFile" style="display:none" onchange="logoPick(this)"><button class="o" id="logoBtn" title="Changer le logo" style="display:none">&#128444; Logo</button><button class="o" id="resetBtn" title="Reinitialiser les donnees de cet appareil">↺ Réinit.</button><button class="o" id="modeBtn"></button></div>
+  <div class="row"><input type="file" accept="image/*" id="logoFile" style="display:none" onchange="logoPick(this)"><button class="o" id="logoBtn" title="Changer le logo" style="display:none">&#128444; Logo</button><button class="o" id="pushBtn" title="Envoyer les donnees de cet appareil vers tout le groupe" style="display:none" onclick="pushSync(false)">&#11014; Partager</button><button class="o" id="resetBtn" title="Reinitialiser les donnees de cet appareil">↺ Réinit.</button><button class="o" id="modeBtn"></button></div>
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 16 &middot; <span id="syncFoot"></span></footer>
+<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; V1.17 &middot; <span id="syncFoot"></span></footer>
 <div class="ups" id="ups"></div>
 <script>
 'use strict';
@@ -143,7 +143,7 @@ function vSyncBox(){var h='<div class="card" id="syncView"><div class="h">SYNCHR
  if(orga){h+='<div style="font-size:12px;margin-bottom:6px">Configuration avancee (la synchro est sinon integree au code, valide pour tous les appareils) - URL JSONBin et cle X-Master-Key :</div><input id="syu" placeholder="URL de sync" style="width:100%;margin-bottom:4px" value="'+esc(SYU)+'"><input id="syk" type="password" placeholder="Cle" style="width:100%;margin-bottom:6px" value="'+esc(SYK)+'"><button class="b" onclick="saveSyncCfg()">Enregistrer la config</button>';}
  h+='<div class="row" style="margin-top:8px"><button class="o" onclick="pullSync(false)">&#11015; Recuperer</button><button class="o" onclick="pushSync(false)">&#11014; Partager</button></div><span id="syncLit" style="font-size:11px;color:#64748b"></span></div>';
  return h;}
-function syncFoot(){var f=document.getElementById('syncFoot');if(f)f.textContent=syncOk()?'synchro partagee active':'donnees locales (synchro non configuree)';}
+function syncFoot(){var f=document.getElementById('syncFoot');if(!f)return;f.textContent=syncOk()?(S._sync?'derniere synchro : '+new Date(S._sync).toLocaleString('fr-FR'):'synchro active, aucune donnee partagee pour le moment'):'donnees locales (synchro non configuree)';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function pe(id){for(var i=0;i<S.people.length;i++){if(String(S.people[i].id)===String(id))return S.people[i];}return null;}
 function prN(e){return (e.pr||[]).filter(function(i){return !!pe(i);}).length;}
@@ -695,6 +695,7 @@ function render(){var app=document.getElementById('app');if(!app)return;syncBadg
  var mb=document.getElementById('modeBtn');
  if(mb)mb.textContent=orga?'Mode organisateur OK':'Mode spectateur';
  var rb=document.getElementById('resetBtn');if(rb)rb.style.display=orga?'':'none';
+ var pb=document.getElementById('pushBtn');if(pb)pb.style.display=orga?'':'none';
  var lb2=document.getElementById('logoBtn');if(lb2)lb2.style.display=orga?'':'none';
  if(tab==='membres'&&orga){var abtn=document.getElementById('maddbtn'),acbtn=document.getElementById('mcancelbtn');
   if(abtn)abtn.textContent=editId?'Enregistrer':'Ajouter';
