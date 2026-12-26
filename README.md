@@ -94,3 +94,8 @@ Refonte de la logique des editions :
 - Discussion : chacun modifie (horodatage ed, fusion par version) et supprime ses propres messages ; l organisateur supprime qualquer message et peut « Tout effacer ».
 - Fiches WEPiens : statistiques verticales (editions, matchs joues/gagnes/perdus), champ de recherche retire. « MA FICHE » en premier pour le visiteur identifie (lien ?p=) : photo a gauche, infos a droite, modification de son pseudo et de sa date de naissance (saveMyProfile : pull puis PUT limite a sa propre fiche).
 - Correctif live/scoreboard : identifiants compares en texte/nombre indifferemment (pe/te), resolution des ids d equipe a la creation d un match (teStr), onclick avec JSON.stringify. Les matchs demarres s affichent de nouveau dans le scoreboard.
+
+## V1.17
+- Numérotation des versions au format V1.xx (V2 plus tard, quand tout sera validé par le groupe).
+- Bouton « ⬆ Partager » dans le header, réservé à l organisateur : envoie les données de l appareil vers le bin wep-data (utile pour l initialisation et les dépannages).
+- Pied de page : affiche la date de la dernière synchro, ou « synchro active, aucune donnée partagée pour le moment ».
