@@ -46,7 +46,7 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; V1.18 &middot; <span id="syncFoot"></span></footer>
+<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; V1.19 &middot; <span id="syncFoot"></span></footer>
 <div class="ups" id="ups"></div>
 <script>
 'use strict';
@@ -99,7 +99,7 @@ if(urlPid){localStorage.setItem('wep-pid',urlPid);localStorage.setItem('wep-ploc
 var orgaLink=location.href.split('?')[0].split('#')[0]+'?orga='+ORGA_CODE;
 var roWarned=false;
 function save(){if(!orga){if(!roWarned){roWarned=true;alert('Mode consultation : les modifications sont reservees au lien organisateur. Seule la discussion du groupe est ouverte a tous.');}try{var l=localStorage.getItem('wep-site');if(l)S=JSON.parse(l);}catch(e){}render();return;}localStorage.setItem('wep-site',JSON.stringify(S));schPush();}
-var SYU=localStorage.getItem('wep-syncu')||SYNC_URL,SYK=localStorage.getItem('wep-synck')||SYNC_KEY;
+var SYU=SYNC_URL||localStorage.getItem('wep-syncu')||'',SYK=SYNC_KEY||localStorage.getItem('wep-synck')||'';
 var pushT=null,syncing=false,syncingIn=false;
 function syncOk(){return !!(SYU&&SYK);}
 function schPush(){if(!syncOk()||syncingIn)return;clearTimeout(pushT);pushT=setTimeout(function(){pushSync(true);},4000);}
@@ -262,7 +262,7 @@ function vHome(){
 }
 
 // ---------- Discussion du groupe (bin JSONBin separe, ouvert a tous) ----------
-var CHU=localStorage.getItem('wep-chatu')||CHAT_URL,CHK=localStorage.getItem('wep-chatk')||CHAT_KEY;
+var CHU=CHAT_URL||localStorage.getItem('wep-chatu')||'',CHK=CHAT_KEY||localStorage.getItem('wep-chatk')||'';
 var CHAT=[],CHDEL=[],REACTS=[],CMTS=[],CMTSDEL=[];
 try{CHAT=JSON.parse(localStorage.getItem('wep-chat')||'[]');CHDEL=JSON.parse(localStorage.getItem('wep-chatdel')||'[]');REACTS=JSON.parse(localStorage.getItem('wep-reacts')||'[]');CMTS=JSON.parse(localStorage.getItem('wep-cmts')||'[]');CMTSDEL=JSON.parse(localStorage.getItem('wep-cmtsdel')||'[]');}catch(e){}
 function chatOk(){return !!(CHU&&CHK);}
