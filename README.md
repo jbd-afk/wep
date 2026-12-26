@@ -1,101 +1,135 @@
+# WEP V2 — PWA connectée à Supabase
 
-Gestion des donnees (v2)
-------------------------
-En mode organisateur, chaque donnee creee dans l'appli peut aussi etre **supprimee** :
-- WEPien (retire aussi des equipes et des matchs),
-- equipe (ses matchs sont supprimes),
-- match,
-- publication du fil.
-- Le bouton **Reinit.** du header remet l'appareil aux donnees par defaut du code (utile pour partir sur de vraies donnees).
-En mode spectateur, aucune suppression n'est possible.
+Application web installable pour le week-end entre amis. Elle est en français, responsive et prévue pour GitHub Pages, les téléphones Android et un projecteur.
 
-Synchronisation multi-appareils (v4)
-------------------------------------
-Comme wep-primes : une ressource JSON unique (type JSONBin / Supabase Storage) partagee en GET+PUT.
-- En mode organisateur, dans le **Fil WEP**, encart **SYNCHRONISATION** : saisir l'**URL de sync** et la **cle** (envoyee en en-tete `X-Master-Key`), puis *Enregistrer la config*.
-- Automatique ensuite sur tous les appareils configures :
-  - chaque modification (score, match, fiche, actu...) est renvoyee **4 s** apres la derniere action,
-  - l'appli recupere les donnees **au demarrage puis toutes les 60 s** si la ressource est plus recente (dernier-writer-wins, horodatage `_sync`),
-  - boutons manuels **Recuperer** / **Partager** dans le Fil WEP.
-- Spectateurs et projecteur Android : configurer la sync une fois, l'appli suit scores et actus en quasi direct.
-- Sans config de sync, l'appli reste 100% locale (localStorage), rien ne change.
-- Configuration conservee par appareil (cles `wep-syncu` / `wep-synck`), non incluse dans les donnees partagees.
+## Ce qui est inclus
 
-Edition complete des archives (v5)
-----------------------------------
-En mode organisateur, chaque edition archivee est desormais modifiable en place :
-- annee (avec anti-doublon), dates, lieu,
-- **presences** : boutons cliquables present/absent avec les **surnoms** affiches,
-- **equipes conservees** : renommage, suppression, ajout, et composition (chips par equipe),
-- **matchs joues** : discipline, equipes, scores, ajout/suppression de lignes (aussi archives automatiquement par le bouton "Archiver cette edition"),
-- **classement** : nom d'equipe, victoires, defaites, points, ajout/suppression de lignes,
-- **photo de groupe** : import depuis l'appareil (redimensionnee), affichage, retrait.
-Les spectateurs voient l'edition en lecture seule, surnoms affiches.
+- accueil avec dates, lieu, adresse, compte à rebours, branding et photos ;
+- fiches WEPeurs, ville de départ, téléphone protégé et lien personnel par appareil ;
+- calcul des trajets voiture ville → nom du lieu + adresse via OpenRouteService, avec cache partagé ;
+- actualités, commentaires, discussions et réactions ;
+- équipes, compositions, matchs, joueurs, scores, statuts et chrono ;
+- classement, archives historisées et journal d’audit Orga ;
+- mode projecteur plein écran avec rotation Direct / Classement / Programme ;
+- sessions Supabase conservées sur l’appareil et refresh des jetons ;
+- Realtime en best-effort avec rechargement de secours toutes les 15 secondes ;
+- export JSON Orga, manifest PWA, service worker et icônes SVG pour le déploiement GitHub Pages. L’archive de build conserve aussi les icônes PNG 192/512.
 
-Photos hebergees par URL (v6)
------------------------------
-Pour eviter de gonfler la ressource de sync (limite JSONBin), les photos peuvent etre hebergees elsewhere :
-- **WEPiens** : en plus du fichier, champ "ou photo par URL (https)" dans le formulaire.
-- **Photo de groupe** : en plus du fichier, champ URL dans la carte photo de chaque edition archivee.
-- L'URL doit commencer par **https://** (les pages perso Free en HTTP sont bloquées en contenu mixte depuis le site en HTTPS).
-- Recommande : depot GitHub `wep-photos` servi par Pages (`https://jbd-afk.github.io/wep-photos/`), ou n'importe quel hebergeur d'images en HTTPS.
-- Dans les donnees partagees, seule l'URL part dans le JSON (quelques octets) au lieu d'une image entiere.
+**Limites assumées :** les écritures hors ligne ne sont pas mises en file d’attente ; il faut du réseau pour modifier les données. Le service worker ne met en cache que le shell static, jamais les réponses Supabase. L’import distant est volontairement désactivé : les triggers d’auteur nécessitent une restauration SQL transactionnelle dédiée. L’export JSON contient des données personnelles et doit être stocké prudemment.
 
-Edition en cours editable (v7)
-------------------------------
-L'edition en cours (annee courante) est aussi modifiable dans l'onglet Archives, mode organisateur :
-- champs **Dates** et **Lieu** (stockes dans les donnees, donc synchronises avec tous les appareils),
-- la page d'accueil (bandeau compte a rebours) affiche automatiquement ces valeurs,
-- le bouton "Archiver cette edition" pre-remplit les dates/lieu de la nouvelle entree d'archives.
-Les equipes, matchs et classement de l'edition en cours restent geres dans l'onglet Le live (donnees vivantes) et sont figes au moment de l'archivage.
+## Arborescence
 
-Pilules editions distinguees (v8)
-----------------------------------
-Fix de la collision quand l'edition archivee porte la meme annee que l'edition en cours (ex : archiver 2026 pendant 2026) :
-- pilule "2026 (en cours)" et pilule "2026 (archives)" sont desormais separees et selectionnables,
-- l'entree archivee est 100% editable (annee, dates, lieu, presences, equipes, matchs, classement, photo),
-- apres un archivage, l'affichage ouvre directement la nouvelle entree archivee,
-- la suppression d'une entree archivee ramene a l'edition en cours.
+```text
+index.html
+config.js                 URL + clé publishable, réglages publics
+styles.css
+views.js                  écrans et templates
+app.js                    Auth, REST/RPC, CRUD, Storage, Realtime, projecteur
+manifest.webmanifest
+sw.js                     cache du shell uniquement
+VALIDATION.md             contrôles locaux et limites des tests
+icons/icon-192.svg
+icons/icon-512.svg
+supabase/schema.sql       référence du schéma déjà installé
+supabase/config.toml      réglage de la Edge Function
+supabase/functions/calculate-travel-times/index.ts
+```
 
-Prochaine session parametrable (v9)
-------------------------------------
-Refonte de la logique des editions :
-- carte **PROCHAINE SESSION** (onglet Archives, organisateur) : annee, dates, lieu et date de debut (alimente le compte a rebours de l accueil),
-- pilules triees par **annee decroissante**, pilule de la session en cours en premier (suffixe "(en cours)"),
-- **Archiver cette edition** cree l entree d archives avec l annee de la session en cours, puis bascule automatiquement la session sur l annee suivante (ex : archiver 2026 -> session 2027 a parametrer),
-- suppression complete d une pilule archivee (bouton Supprimer de l edition ouverte),
-- l annee de session s affiche partout (onglet Live, projecteur, nouvelles fiches WEPiens).
+## 1. Supabase
 
-## v11
-- Archivage : si l'annee figure deja dans les archives, l'archivage propose de REMPLACER l'edition existante par l'etat actuel (equipes, matchs, classement) au lieu de la refuser. La session passe ensuite a l'annee suivante.
-- Version affichee : v11 (anti-cache).
+Le projet doit contenir **exactement le schéma de `supabase/schema.sql`** (ou le canvas SQL validé correspondant). Ne relance pas ce script aveuglément sur une base déjà installée.
 
-## v12
-- Presences des editions archivees : le compteur ne compte plus que les participants qui existent encore dans la liste des WEPiens (les IDs orphelins d anciens profils supprimes ne gonflent plus le nombre). Listes spectateur epurees (plus de "?"), meme correction sur l accueil et le placeholder photo.
-- Version affichee : v12 (anti-cache).
+Vérifier dans le dashboard :
 
-## v13
-- Synchro integree au code : constantes `SYNC_URL`/`SYNC_KEY` (donnees principales) et `CHAT_URL`/`CHAT_KEY` (discussion) en tete de script. Tout appareil ouvert avec le lien recupere automatiquement les donnees partagees (pull au demarrage, toutes les 20 s, au retour sur la page). A renseigner avec des bins JSONBin.
-- Lecture pour tous, ecriture reservee au lien organisateur : en mode spectateur, toute modification est bloquee (message explicatif) et le bouton Partager est inactif.
-- Discussion du groupe facon WhatsApp dans le Fil WEP : messages partages via un bin JSONBin separe, auteur choisi dans la liste des WEPiens (memorise par appareil), bulles a droite pour ses propres messages, fusion des messages par id (pas de perte entre appareils), suppression organisateur propagee par tombstones. Rafraichissement toutes les 15 s quand le fil est ouvert.
-- Header epure : logo seul, le titre est supprime ; la version passe en pied de page discret avec l etat de synchro.
+1. **Authentication → Providers** : Email activé pour l’Orga et **Anonymous sign-ins** activé pour les liens personnels.
+2. Créer le compte Orga dans **Authentication → Users**, puis l’ajouter à `orga_users` avec le bloc de bootstrap du schéma.
+3. **Database → Publications** : les tables principales sont dans `supabase_realtime`.
+4. **Storage** : bucket public `wep-photos` et politiques du schéma présentes.
+5. RLS activé sur toutes les tables. La clé publishable ne donne aucun droit supplémentaire sans ces politiques.
 
-## v14
-- Cles JSONBin integree : `SYNC_URL` = bin wep-data, `CHAT_URL` = bin wep-chat, cle X-Master-Key commune. La synchro est desormais active pour tout appareil ouvrant le lien, sans configuration.
-- Initialisation : a la premiere ouverture en mode organisateur, cliquer « Partager » pour ecrire les donnees locales dans wep-data. Le bin wep-chat s initialise au premier message.
+La clé publishable va dans le frontend. Ne jamais y mettre `sb_secret_…`, `service_role`, un mot de passe, une clé ORS ou un jeton personnel.
 
-## v15
-- Liens personnels `?p=<id>` : chaque WEPien recoit son propre lien qui l identifie automatiquement dans la discussion (nom verrouille, plus de liste a choisir). Memorise par appareil (`wep-pid`/`wep-plock`).
-- Encadr organisateur « LIENS PERSONNELS » dans le Fil WEP : genere la liste des liens individuels pour chaque WEPien, a copier/envoyer a chacun.
-- Sans lien personnel, le choix du nom dans la liste reste propose.
+## 2. Configuration du frontend
 
-## v16
-- Fil WEP : encart Synchronisation retire. Nouvelles modifiables par l organisateur (bouton Modifier). Reactions par emoticons et commentaires ouverts a tous via le lien personnel, stockes dans le bin de chat (reacts/cmts) pour ne pas casser la regle ecriture organisateur sur les donnees principales. Chacun supprime ses commentaires, l organisateur tous.
-- Discussion : chacun modifie (horodatage ed, fusion par version) et supprime ses propres messages ; l organisateur supprime qualquer message et peut « Tout effacer ».
-- Fiches WEPiens : statistiques verticales (editions, matchs joues/gagnes/perdus), champ de recherche retire. « MA FICHE » en premier pour le visiteur identifie (lien ?p=) : photo a gauche, infos a droite, modification de son pseudo et de sa date de naissance (saveMyProfile : pull puis PUT limite a sa propre fiche).
-- Correctif live/scoreboard : identifiants compares en texte/nombre indifferemment (pe/te), resolution des ids d equipe a la creation d un match (teStr), onclick avec JSON.stringify. Les matchs demarres s affichent de nouveau dans le scoreboard.
+`config.js` contient déjà l’URL du projet et sa clé publishable. Pour un autre projet, modifier uniquement :
 
-## V1.17
-- Numérotation des versions au format V1.xx (V2 plus tard, quand tout sera validé par le groupe).
-- Bouton « ⬆ Partager » dans le header, réservé à l organisateur : envoie les données de l appareil vers le bin wep-data (utile pour l initialisation et les dépannages).
-- Pied de page : affiche la date de la dernière synchro, ou « synchro active, aucune donnée partagée pour le moment ».
+```js
+window.WEP_CONFIG = {
+  supabaseUrl: "https://TON-PROJET.supabase.co",
+  supabasePublishableKey: "sb_publishable_...",
+  autoTravel: true
+};
+```
+
+`autoTravel: false` désactive le calcul automatique après un enregistrement Orga ; le bouton de calcul reste alors disponible.
+
+## 3. Edge Function OpenRouteService
+
+La fonction est **fournie mais pas encore déployée/testée sur le projet réel**.
+
+1. Créer une clé OpenRouteService et la saisir directement dans **Supabase → Edge Functions → Secrets** sous le nom `ORS_API_KEY`. Ne la coller ni dans le chat ni dans `config.js`.
+2. Ajouter éventuellement `ORS_COUNTRY=FR` (valeur par défaut).
+3. Déployer `supabase/functions/calculate-travel-times/index.ts` sous le nom exact `calculate-travel-times`.
+4. Appliquer le réglage de `supabase/config.toml` : `verify_jwt = false` pour cette fonction. Ce n’est pas une authentification désactivée : le code vérifie lui-même le JWT avec `/auth/v1/user`, puis contrôle `orga_users` avant tout appel ORS. Ne pas supprimer ces contrôles.
+5. La fonction lit `SUPABASE_SECRET_KEYS` (objet JSON, clé `default`) et accepte les variables legacy en repli. La clé secrète reste côté serveur et est envoyée dans `apikey`, pas dans le code frontend.
+
+Le calcul est lancé sans bloquer l’enregistrement après une modification Orga de la session ou d’une fiche, et reste disponible via **Calculer les trajets** / **Recalculer**. Il utilise le cache sauf si `force: true`. Maximum 49 villes distinctes par appel. Les durées sont des estimations routières, pas un trafic en temps réel.
+
+Mention à conserver dans l’interface ou les mentions du site : **Itinéraires : OpenRouteService · données cartographiques © contributeurs OpenStreetMap**.
+
+Documents officiels : [secrets Edge Functions](https://supabase.com/docs/guides/functions/secrets), [nouvelles clés API](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys), [OpenRouteService](https://openrouteservice.org/dev/).
+
+## 4. Lancer en local
+
+Depuis ce dossier, avec Python installé :
+
+```bash
+python3 -m http.server 8080
+```
+
+Ouvrir `http://localhost:8080`. Le service worker est actif sur localhost et en HTTPS ; il ne l’est pas sur une simple ouverture `file://`.
+
+## 5. Publication GitHub Pages
+
+Cible validée par l’utilisateur : **remplacer la V1 dans `jbd-afk/wep`**, branche `main`. Le projet `wep-primes` est indépendant et ne doit pas être modifié.
+
+1. Les fichiers sont déposés à la racine de `main`, en conservant les chemins relatifs `./`.
+2. GitHub Pages utilise **Deploy from a branch**, branche `main`, dossier `/ (root)`, comme pour l’ancienne V1.
+3. Le fichier `.nojekyll` est inclus pour servir tous les fichiers statiques sans traitement Jekyll.
+4. Ouvrir `https://jbd-afk.github.io/wep/`, vérifier le manifest, les icônes et le service worker dans les outils du navigateur.
+5. Installer depuis le menu du navigateur sur Android/ordinateur. Pour le projecteur, ouvrir `https://jbd-afk.github.io/wep/?ecran=projecteur`.
+
+L’ancien `index.html` et l’ancien README sont remplacés par la PWA dans le commit de publication. L’historique Git conserve la V1 pour permettre un retour arrière si nécessaire.
+
+Le cache du shell est versionné (`wep-v2-shell-v2`). Incrémenter ce nom dans `sw.js` à chaque changement de version afin d’éviter de conserver une ancienne interface. Les icônes SVG sont utilisées dans le dépôt car le connecteur de publication ne transporte pas fidèlement les fichiers binaires ; les PNG restent disponibles dans l’archive de build.
+
+## 6. Recette avant diffusion
+
+- [ ] Ouvrir l’accueil public sans compte : aucune erreur et aucun téléphone visible.
+- [ ] Se connecter avec le compte Orga ; recharger la page et vérifier que la session persiste.
+- [ ] Créer deux fiches de test, copier leurs liens personnels et les ouvrir sur deux navigateurs/appareils.
+- [ ] Vérifier qu’un lien identifie la bonne fiche et qu’un visiteur sans lien ne peut ni commenter ni réagir.
+- [ ] Modifier sa propre fiche sur téléphone ; vérifier la synchronisation sur PC.
+- [ ] Vérifier qu’un WEPeur ne peut pas modifier la fiche d’un autre ni les réglages Orga.
+- [ ] Vérifier la visibilité du téléphone pour l’Orga et le groupe identifié, puis son absence en navigation privée.
+- [ ] Déployer la fonction ORS, modifier une ville/adresse et comparer les trajets sur deux appareils.
+- [ ] Créer équipes, match et joueurs ; démarrer le match et vérifier score/chrono sur PC, téléphone et projecteur.
+- [ ] Publier actu, commentaire, discussion et réaction ; vérifier leur apparition sur les deux appareils.
+- [ ] Tester modification/suppression par l’auteur et refus sur le compte d’un autre.
+- [ ] Archiver une session de test dont la date de fin est passée ; vérifier les noms historisés et l’anti-doublon.
+- [ ] Vérifier une écriture dans `audit_log` et exporter une sauvegarde JSON.
+- [ ] Couper le réseau : le shell doit rester lisible, les écritures doivent échouer explicitement, puis la reconnexion doit resynchroniser.
+- [ ] Fermer/rouvrir la PWA et tester le mode projecteur après reconnexion.
+- [ ] Vérifier que le projet Supabase Free est actif ; en cas de pause, utiliser **Resume project** dans le dashboard.
+
+## Pause du projet Free
+
+Supabase peut mettre en pause un projet Free après une faible activité sur 7 jours. Pendant la pause, l’application ne répond plus, mais les données et la configuration sont conservées. Le dashboard permet **Resume project** pendant un an. Quelques requêtes utilisateur par jour suffisent généralement à éviter la pause. Voir [Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
+
+## Sécurité et confidentialité
+
+- Les liens personnels sont des secrets de connexion : les transmettre privé à privé.
+- Les téléphones sont dans `profile_contacts`, pas dans les fiches publiques.
+- Les photos du bucket sont publiques en lecture ; ne jamais y déposer de documents privés.
+- Les exports et le journal d’audit peuvent contenir des données personnelles.
+- Ne jamais désactiver RLS pour « simplifier » un test.

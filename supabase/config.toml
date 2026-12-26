@@ -1,0 +1,5 @@
+# Configuration à fusionner avec le config.toml du projet Supabase.
+# La fonction contrôle elle-même le JWT utilisateur et le droit Orga dans son code.
+# Ne pas désactiver ces vérifications lors d'une modification.
+[functions.calculate-travel-times]
+verify_jwt = false
