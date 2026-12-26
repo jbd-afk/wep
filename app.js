@@ -42,7 +42,9 @@
     projector: false,
     projectorView: 0,
     installPrompt: null,
-    wakeLock: null
+    wakeLock: null,
+    pendingProfilePhoto: null,
+    connectionTest: { status: "idle", message: "" }
   };
 
   let realtimeSocket = null;
@@ -60,6 +62,7 @@
   function color(value) { return /^#[0-9a-f]{6}$/i.test(value || "") ? value : "#f97316"; }
   function uuid() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
   function nowISO() { return new Date().toISOString(); }
+  function todayISO() { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function normalizePlace(value) { return String(value || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " "); }
   function safeUrl(value) {
     if (!value) return "";
@@ -115,7 +118,17 @@
   function teamMembers(teamId) { return state.data.teamMembers.filter(member => member.team_id === teamId); }
   function matchPlayers(matchId, side) { return state.data.matchPlayers.filter(player => player.match_id === matchId && (!side || player.side === side)); }
   function archiveTeams(archiveId) { return state.data.archiveTeams.filter(team => team.archive_id === archiveId); }
+  function archiveMembers(teamId) { return state.data.archiveMembers.filter(member => member.archive_team_id === teamId); }
   function archiveMatches(archiveId) { return state.data.archiveMatches.filter(match => match.archive_id === archiveId); }
+  function archiveMatchPlayers(matchId, side) { return state.data.archivePlayers.filter(player => player.archive_match_id === matchId && (!side || player.side === side)); }
+  function travelLabel(profile) {
+    const travel = travelFor(profile);
+    if (!travel) return profile?.city && destination() ? "Trajet à calculer" : "Ville ou adresse à préciser";
+    const meters = Number(travel.distance_meters);
+    const distance = Number.isFinite(meters) && meters > 0 ? ` · ${(meters / 1000).toFixed(meters < 10000 ? 1 : 0)} km` : "";
+    return `${durationLabel(travel.duration_seconds)}${distance}`;
+  }
+  function canArchive() { const end = state.data.session.end_date; return Boolean(end && end < todayISO()); }
   function standings() {
     const rows = state.data.teams.map(team => ({ ...team, played: 0, wins: 0, draws: 0, losses: 0, for: 0, against: 0, diff: 0 }));
     state.data.matches.filter(match => match.status === "finished").forEach(match => {
@@ -339,7 +352,6 @@
   async function saveSession(form) {
     requireOrga();
     const data = new FormData(form);
-    const branding = state.data.session.branding || {};
     await update("current_session", "id=eq.1", {
       start_date: data.get("start_date") || null,
       end_date: data.get("end_date") || null,
@@ -347,10 +359,23 @@
       address: String(data.get("address") || "").trim(),
       photo_url: String(data.get("photo_url") || "").trim() || null,
       album_url: String(data.get("album_url") || "").trim() || null,
-      branding: { ...branding, color: color(String(data.get("color") || "#12263a")), logoUrl: String(data.get("logoUrl") || "").trim(), bannerUrl: String(data.get("bannerUrl") || "").trim() },
       updated_at: nowISO()
     });
     scheduleTravelCalculation();
+  }
+  async function saveBranding(form) {
+    requireOrga();
+    const data = new FormData(form);
+    const branding = state.data.session.branding || {};
+    await update("current_session", "id=eq.1", {
+      branding: {
+        ...branding,
+        color: color(String(data.get("color") || "#12263a")),
+        logoUrl: String(data.get("logoUrl") || "").trim(),
+        bannerUrl: String(data.get("bannerUrl") || "").trim()
+      },
+      updated_at: nowISO()
+    });
   }
   async function saveProfile(id, form) {
     const data = new FormData(form);
@@ -368,6 +393,17 @@
     if (id) await update("profiles", `id=eq.${id}`, row);
     else { const created = await insert("profiles", { id: uuid(), ...row }); profileId = created.id; }
     await update("profile_contacts", `profile_id=eq.${profileId}`, { phone: String(data.get("phone") || "").trim(), updated_at: nowISO() });
+    const pendingPhoto = state.pendingProfilePhoto;
+    state.pendingProfilePhoto = null;
+    if (pendingPhoto) {
+      try {
+        const url = await uploadFile(pendingPhoto, `profiles/${profileId}`);
+        if (url) await update("profiles", `id=eq.${profileId}`, { photo_url: url });
+      } catch (error) {
+        console.warn("Photo non envoyée", error);
+        toast("Fiche enregistrée, mais la photo n’a pas pu être envoyée. Tu peux réessayer depuis la fiche.", true);
+      }
+    }
     state.editing.profile = null;
     if (state.isOrga) scheduleTravelCalculation();
   }
@@ -502,6 +538,7 @@
   }
   async function archiveSession() {
     requireOrga();
+    if (!canArchive()) throw new Error("L’archivage sera possible après la date de fin de la session.");
     if (!confirm("Archiver toute la session en cours, puis repartir sur une session vierge ?")) return false;
     await rpc("archive_current_session"); state.page = "archives"; return true;
   }
@@ -516,6 +553,80 @@
     state.editing.archive = null;
   }
   async function deleteArchive(id) { requireOrga(); if (!confirm("Supprimer définitivement cette archive et son contenu ?")) return false; await remove("archives", `id=eq.${id}`); state.archiveId = null; return true; }
+  async function saveArchiveTeam(archiveId, id, form) {
+    requireOrga();
+    const data = new FormData(form);
+    const name = String(data.get("name") || "").trim();
+    if (!name) throw new Error("Donne un nom à l’équipe archivée.");
+    const row = { name, color: color(String(data.get("color") || "#f97316")) };
+    if (id === "new") {
+      const position = state.data.archiveTeams.filter(team => team.archive_id === archiveId).length;
+      await insert("archive_teams", { id: uuid(), archive_id: archiveId, position, ...row });
+    } else await update("archive_teams", `id=eq.${id}`, row);
+  }
+  async function deleteArchiveTeam(id) {
+    requireOrga();
+    if (!confirm("Supprimer cette équipe archivée et ses participants ?")) return false;
+    await remove("archive_teams", `id=eq.${id}`);
+    return true;
+  }
+  async function toggleArchiveMember(teamId, profileId) {
+    requireOrga();
+    const profile = profileById(profileId);
+    if (!profile) throw new Error("Fiche WEPeur introuvable.");
+    const existing = state.data.archiveMembers.find(member => member.archive_team_id === teamId && member.profile_id === profileId);
+    if (existing) await remove("archive_team_members", `id=eq.${existing.id}`);
+    else await insert("archive_team_members", { id: uuid(), archive_team_id: teamId, profile_id: profileId, name: displayName(profile) });
+  }
+  async function deleteArchiveMember(id) { requireOrga(); await remove("archive_team_members", `id=eq.${id}`); }
+  async function saveArchiveMatch(archiveId, id, form) {
+    requireOrga();
+    const data = new FormData(form);
+    const sport = String(data.get("sport") || "").trim();
+    const rawDate = String(data.get("starts_at") || "");
+    const date = new Date(rawDate);
+    const teamA = String(data.get("team_a_name") || "").trim();
+    const teamB = String(data.get("team_b_name") || "").trim();
+    const scoreA = Number(data.get("score_a") || 0);
+    const scoreB = Number(data.get("score_b") || 0);
+    if (!sport || !rawDate || Number.isNaN(date.getTime())) throw new Error("Renseigne le sport et une date valide.");
+    if (!teamA || !teamB || teamA === teamB) throw new Error("Choisis deux équipes différentes.");
+    if (!Number.isInteger(scoreA) || !Number.isInteger(scoreB) || scoreA < 0 || scoreB < 0) throw new Error("Les scores doivent être des nombres entiers positifs.");
+    const row = { sport, starts_at: date.toISOString(), team_a_name: teamA, team_b_name: teamB, score_a: scoreA, score_b: scoreB, status: "finished" };
+    if (id === "new") await insert("archive_matches", { id: uuid(), archive_id: archiveId, ...row });
+    else await update("archive_matches", `id=eq.${id}`, row);
+  }
+  async function deleteArchiveMatch(id) {
+    requireOrga();
+    if (!confirm("Supprimer ce match archivé et ses joueurs ?")) return false;
+    await remove("archive_matches", `id=eq.${id}`);
+    return true;
+  }
+  async function toggleArchiveMatchPlayer(matchId, profileId, side) {
+    requireOrga();
+    if (!["A", "B"].includes(side)) throw new Error("Côté de jeu invalide.");
+    const profile = profileById(profileId);
+    if (!profile) throw new Error("Fiche WEPeur introuvable.");
+    const existing = state.data.archivePlayers.find(player => player.archive_match_id === matchId && player.profile_id === profileId);
+    if (existing?.side === side) { await remove("archive_match_players", `id=eq.${existing.id}`); return; }
+    if (existing) await remove("archive_match_players", `id=eq.${existing.id}`);
+    await insert("archive_match_players", { id: uuid(), archive_match_id: matchId, profile_id: profileId, side, name: displayName(profile) });
+  }
+  async function deleteArchiveMatchPlayer(id) { requireOrga(); await remove("archive_match_players", `id=eq.${id}`); }
+  async function testConnection() {
+    state.connectionTest = { status: "testing", message: "Contact du projet Supabase en lecture seule…" };
+    render();
+    try {
+      const [sessions, profiles] = await Promise.all([
+        apiFetch("/rest/v1/current_session?select=id,venue_name,address", { authenticated: false }),
+        apiFetch("/rest/v1/profiles?select=id", { authenticated: false })
+      ]);
+      state.connectionTest = { status: "ok", message: `${sessions.length} session(s) et ${profiles.length} fiche(s) lisible(s). Aucune donnée n’a été modifiée.` };
+    } catch (error) {
+      state.connectionTest = { status: "error", message: error.message || "Le projet ne répond pas." };
+    }
+    render();
+  }
   async function calculateTravel(force = false) {
     requireOrga();
     const result = await apiFetch("/functions/v1/calculate-travel-times", { method: "POST", body: { force } });
@@ -657,6 +768,7 @@
     const target = state.data.session.start_date ? new Date(`${state.data.session.start_date}T17:00:00`).getTime() : NaN;
     const distance = Number.isFinite(target) ? Math.max(0, target - Date.now()) : 0;
     const values = { days: Math.floor(distance / 86400000), hours: Math.floor(distance / 3600000) % 24, minutes: Math.floor(distance / 60000) % 60, seconds: Math.floor(distance / 1000) % 60 };
+    $$('[data-today]').forEach(element => { element.textContent = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); });
     $$('[data-countdown]').forEach(element => {
       const key = element.dataset.countdown;
       if (key in values) element.textContent = String(values[key]).padStart(2, "0");
@@ -691,9 +803,10 @@
     if (action === "edit-match") { state.editing.match = id; render(); return; }
     if (action === "edit-team") { state.editing.team = id; render(); return; }
     if (action === "edit-archive") { state.editing.archive = id; render(); return; }
-    if (action === "cancel-edit") { state.editing = { profile: null, news: null, match: null, team: null, archive: null }; render(); return; }
+    if (action === "cancel-edit") { state.editing = { profile: null, news: null, match: null, team: null, archive: null }; state.pendingProfilePhoto = null; render(); return; }
     if (action === "dismiss-error") { state.error = ""; render(); return; }
     if (action === "archive-id") { state.archiveId = id; render(); return; }
+    if (action === "test-connection") { await testConnection(); return; }
     element.disabled = true;
     let changed = false; let message = "Modification enregistrée";
     try {
@@ -713,11 +826,17 @@
         case "toggle-match-player": changed = await perform(() => toggleMatchPlayer(id, element.dataset.profile, element.dataset.side), ""); break;
         case "archive-session": changed = await perform(archiveSession, "Session archivée"); break;
         case "delete-archive": changed = await perform(() => deleteArchive(id), "Archive supprimée"); break;
+        case "delete-archive-team": changed = await perform(() => deleteArchiveTeam(id), "Équipe archivée supprimée"); break;
+        case "toggle-archive-member": changed = await perform(() => toggleArchiveMember(element.dataset.team, element.dataset.profile), ""); break;
+        case "delete-archive-member": changed = await perform(() => deleteArchiveMember(id), "Participant retiré"); break;
+        case "delete-archive-match": changed = await perform(() => deleteArchiveMatch(id), "Match archivé supprimé"); break;
+        case "toggle-archive-match-player": changed = await perform(() => toggleArchiveMatchPlayer(element.dataset.match, element.dataset.profile, element.dataset.side), ""); break;
+        case "delete-archive-match-player": changed = await perform(() => deleteArchiveMatchPlayer(id), "Joueur retiré"); break;
         case "calculate-travel": changed = await perform(() => calculateTravel(element.dataset.force === "true"), ""); break;
         default: break;
       }
     } finally { element.disabled = false; }
-    if (!changed && ["delete-profile", "delete-news", "delete-comment", "delete-discussion", "delete-team", "delete-match", "delete-archive", "archive-session"].includes(action)) render();
+    if (!changed && ["delete-profile", "delete-news", "delete-comment", "delete-discussion", "delete-team", "delete-match", "delete-archive", "delete-archive-team", "delete-archive-match", "archive-session"].includes(action)) render();
   }
 
   async function onSubmit(event) {
@@ -731,6 +850,7 @@
       switch (kind) {
         case "login": await signInOrga(String(new FormData(form).get("email") || "").trim(), String(new FormData(form).get("password") || "")); form.reset(); return;
         case "session": await perform(() => saveSession(form), "Session enregistrée"); break;
+        case "branding": await perform(() => saveBranding(form), "Bandeau mis à jour"); break;
         case "profile": await perform(() => saveProfile(id === "new" ? null : id, form), id === "new" ? "Fiche créée" : "Fiche enregistrée"); break;
         case "news": await perform(() => saveNews(id, form), id ? "Actualité modifiée" : "Actualité publiée"); break;
         case "comment": if (await perform(() => addComment(id, form), "Commentaire ajouté")) form.reset(); break;
@@ -738,6 +858,8 @@
         case "team": await perform(() => saveTeam(id, form), id ? "Équipe modifiée" : "Équipe créée"); break;
         case "match": await perform(() => saveMatch(id, form), id ? "Match modifié" : "Match créé"); break;
         case "archive": await perform(() => saveArchive(id, form), "Archive enregistrée"); break;
+        case "archive-team": await perform(() => saveArchiveTeam(form.dataset.archive, id, form), id === "new" ? "Équipe archivée ajoutée" : "Équipe archivée enregistrée"); break;
+        case "archive-match": await perform(() => saveArchiveMatch(form.dataset.archive, id, form), id === "new" ? "Match archivé ajouté" : "Match archivé enregistré"); break;
         default: break;
       }
     } catch (error) { handleError(error); }
@@ -749,6 +871,12 @@
     if (!input) return;
     const file = input.files?.[0]; if (!file) return;
     const kind = input.dataset.upload; const id = input.dataset.id;
+    if (kind === "profile-photo-new") {
+      state.pendingProfilePhoto = file;
+      toast("Photo sélectionnée : elle sera envoyée dans Supabase Storage après l’enregistrement de la fiche.");
+      input.value = "";
+      return;
+    }
     await perform(async () => {
       if (kind === "profile-photo") await uploadProfilePhoto(id, file);
       if (kind === "branding-logo") await uploadBranding(file, "logoUrl");
@@ -760,9 +888,9 @@
   }
 
   const app = {
-    state, esc, color, safeUrl, formatDate, formatDateTime, displayName, fullName, initials,
-    profileById, teamById, contactFor, canSeeContacts, currentProfile, destination, travelFor, durationLabel,
-    teamMembers, matchPlayers, archiveTeams, archiveMatches, standings, personalLink,
+    state, esc, color, safeUrl, formatDate, formatDateTime, todayISO, displayName, fullName, initials,
+    profileById, teamById, contactFor, canSeeContacts, currentProfile, destination, travelFor, travelLabel, durationLabel, canArchive,
+    teamMembers, matchPlayers, archiveTeams, archiveMembers, archiveMatches, archiveMatchPlayers, standings, personalLink,
     refresh, navigate, render
   };
   window.WEP = app;

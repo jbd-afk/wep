@@ -4,12 +4,13 @@ Application web installable pour le week-end entre amis. Elle est en français, 
 
 ## Ce qui est inclus
 
-- accueil avec dates, lieu, adresse, compte à rebours, branding et photos ;
-- fiches WEPeurs, ville de départ, téléphone protégé et lien personnel par appareil ;
+- accueil Orga et accueil WEPeur distincts, avec dates, lieu, adresse, compte à rebours global, branding, Google Maps, dernières actus et photos ;
+- navigation restaurée de la maquette : accueil, fil WEP, live, Team WEP, archives et scoreboard WEPeur ;
+- fiches WEPeurs avec « Ma fiche », grandes vignettes, ville de départ, téléphone protégé et lien personnel par appareil ;
 - calcul des trajets voiture ville → nom du lieu + adresse via OpenRouteService, avec cache partagé ;
 - actualités, commentaires, discussions et réactions ;
 - équipes, compositions, matchs, joueurs, scores, statuts et chrono ;
-- classement, archives historisées et journal d’audit Orga ;
+- classement détaillé, scoreboard, archives historisées avec édition des équipes/participants/matchs/joueurs et journal d’audit Orga ;
 - mode projecteur plein écran avec rotation Direct / Classement / Programme ;
 - sessions Supabase conservées sur l’appareil et refresh des jetons ;
 - Realtime en best-effort avec rechargement de secours toutes les 15 secondes ;
@@ -31,6 +32,8 @@ VALIDATION.md             contrôles locaux et limites des tests
 icons/icon-192.svg
 icons/icon-512.svg
 supabase/schema.sql       référence du schéma déjà installé
+supabase/seed-demo.sql    jeu DEMO transactionnel, à exécuter manuellement
+supabase/cleanup-demo.sql suppression ciblée du jeu DEMO
 supabase/config.toml      réglage de la Edge Function
 supabase/functions/calculate-travel-times/index.ts
 ```
@@ -63,7 +66,17 @@ window.WEP_CONFIG = {
 
 `autoTravel: false` désactive le calcul automatique après un enregistrement Orga ; le bouton de calcul reste alors disponible.
 
-## 3. Edge Function OpenRouteService
+## 3. Données de démonstration modifiables
+
+La base réelle peut être vide : dans ce cas, les écrans restaurés affichent correctement leurs états vides. Pour recette, `supabase/seed-demo.sql` ajoute des fiches, équipes, matchs, actualités, discussions, réactions, trajets factices et une archive, tous préfixés **DÉMO** et identifiés par des UUID réservés.
+
+1. Ouvrir **Supabase → SQL Editor**, coller le contenu de `seed-demo.sql` et l’exécuter avec le rôle postgres.
+2. Recharger la PWA. Les données DEMO sont modifiables et supprimables depuis les écrans Orga comme les autres données.
+3. Pour tout retirer, exécuter `cleanup-demo.sql`. Il ne supprime pas les comptes Auth et ne réinitialise la session que si elle porte encore exactement les libellés DEMO.
+
+Le seed désactive temporairement seulement les trois triggers d’auteur nécessaires aux snapshots SQL, dans une transaction avec verrouillage ; ils sont réactivés avant `COMMIT` et toute erreur annule l’ensemble. Ne pas lancer ce script pendant une utilisation réelle. Les numéros sont fictifs (`00 00 …`) et aucun jeton personnel n’est affiché dans le script. Le journal d’audit peut conserver des traces techniques des opérations DEMO.
+
+## 4. Edge Function OpenRouteService
 
 La fonction est **fournie mais pas encore déployée/testée sur le projet réel**.
 
@@ -79,7 +92,7 @@ Mention à conserver dans l’interface ou les mentions du site : **Itinéraires
 
 Documents officiels : [secrets Edge Functions](https://supabase.com/docs/guides/functions/secrets), [nouvelles clés API](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys), [OpenRouteService](https://openrouteservice.org/dev/).
 
-## 4. Lancer en local
+## 5. Lancer en local
 
 Depuis ce dossier, avec Python installé :
 
@@ -89,7 +102,7 @@ python3 -m http.server 8080
 
 Ouvrir `http://localhost:8080`. Le service worker est actif sur localhost et en HTTPS ; il ne l’est pas sur une simple ouverture `file://`.
 
-## 5. Publication GitHub Pages
+## 6. Publication GitHub Pages
 
 Cible validée par l’utilisateur : **remplacer la V1 dans `jbd-afk/wep`**, branche `main`. Le projet `wep-primes` est indépendant et ne doit pas être modifié.
 
@@ -101,9 +114,9 @@ Cible validée par l’utilisateur : **remplacer la V1 dans `jbd-afk/wep`**, bra
 
 L’ancien `index.html` et l’ancien README sont remplacés par la PWA dans le commit de publication. L’historique Git conserve la V1 pour permettre un retour arrière si nécessaire.
 
-Le cache du shell est versionné (`wep-v2-shell-v2`). Incrémenter ce nom dans `sw.js` à chaque changement de version afin d’éviter de conserver une ancienne interface. Les icônes SVG sont utilisées dans le dépôt car le connecteur de publication ne transporte pas fidèlement les fichiers binaires ; les PNG restent disponibles dans l’archive de build.
+Le cache du shell est versionné (`wep-v2-shell-v3`). Incrémenter ce nom dans `sw.js` à chaque changement de version afin d’éviter de conserver une ancienne interface. Les icônes SVG sont utilisées dans le dépôt car le connecteur de publication ne transporte pas fidèlement les fichiers binaires ; les PNG restent disponibles dans l’archive de build.
 
-## 6. Recette avant diffusion
+## 7. Recette avant diffusion
 
 - [ ] Ouvrir l’accueil public sans compte : aucune erreur et aucun téléphone visible.
 - [ ] Se connecter avec le compte Orga ; recharger la page et vérifier que la session persiste.
