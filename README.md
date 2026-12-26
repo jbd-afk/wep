@@ -88,3 +88,9 @@ Refonte de la logique des editions :
 - Liens personnels `?p=<id>` : chaque WEPien recoit son propre lien qui l identifie automatiquement dans la discussion (nom verrouille, plus de liste a choisir). Memorise par appareil (`wep-pid`/`wep-plock`).
 - Encadr organisateur « LIENS PERSONNELS » dans le Fil WEP : genere la liste des liens individuels pour chaque WEPien, a copier/envoyer a chacun.
 - Sans lien personnel, le choix du nom dans la liste reste propose.
+
+## v16
+- Fil WEP : encart Synchronisation retire. Nouvelles modifiables par l organisateur (bouton Modifier). Reactions par emoticons et commentaires ouverts a tous via le lien personnel, stockes dans le bin de chat (reacts/cmts) pour ne pas casser la regle ecriture organisateur sur les donnees principales. Chacun supprime ses commentaires, l organisateur tous.
+- Discussion : chacun modifie (horodatage ed, fusion par version) et supprime ses propres messages ; l organisateur supprime qualquer message et peut « Tout effacer ».
+- Fiches WEPiens : statistiques verticales (editions, matchs joues/gagnes/perdus), champ de recherche retire. « MA FICHE » en premier pour le visiteur identifie (lien ?p=) : photo a gauche, infos a droite, modification de son pseudo et de sa date de naissance (saveMyProfile : pull puis PUT limite a sa propre fiche).
+- Correctif live/scoreboard : identifiants compares en texte/nombre indifferemment (pe/te), resolution des ids d equipe a la creation d un match (teStr), onclick avec JSON.stringify. Les matchs demarres s affichent de nouveau dans le scoreboard.

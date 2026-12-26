@@ -46,7 +46,7 @@ input:disabled,select:disabled,button:disabled{background:#f1f5f9;color:#94a3b8;
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 15 &middot; <span id="syncFoot"></span></footer>
+<footer style="text-align:center;color:#94a3b8;font-size:11px;padding:22px 0 12px">WEP &#127936; &middot; version 16 &middot; <span id="syncFoot"></span></footer>
 <div class="ups" id="ups"></div>
 <script>
 'use strict';
@@ -145,9 +145,9 @@ function vSyncBox(){var h='<div class="card" id="syncView"><div class="h">SYNCHR
  return h;}
 function syncFoot(){var f=document.getElementById('syncFoot');if(f)f.textContent=syncOk()?'synchro partagee active':'donnees locales (synchro non configuree)';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
-function pe(id){for(var i=0;i<S.people.length;i++){if(S.people[i].id===id)return S.people[i];}return null;}
+function pe(id){for(var i=0;i<S.people.length;i++){if(String(S.people[i].id)===String(id))return S.people[i];}return null;}
 function prN(e){return (e.pr||[]).filter(function(i){return !!pe(i);}).length;}
-function te(id){for(var i=0;i<S.teams.length;i++){if(S.teams[i].id===id)return S.teams[i];}return null;}
+function te(id){for(var i=0;i<S.teams.length;i++){if(String(S.teams[i].id)===String(id))return S.teams[i];}return null;}
 function pal(p){return p.al||p.fn;}
 function tp(t){return t?'<span class="team"><span class="dot" style="background:'+t.co+'"></span>'+esc(t.nm)+'</span>':'?';}
 function stb(m){return m.st==='done'?'<span class="badge b-done">termine</span>':m.st==='live'?'<span class="badge b-live">EN COURS</span>':'<span class="badge b-soon">a venir</span>';}
@@ -226,11 +226,11 @@ function fillScoreLive(){
   +'<div><div style="font-weight:900;font-size:18px;color:'+B.co+'">'+esc(B.nm)+'</div><div style="font-size:11px;color:#64748b">'+esc(players(m,'b'))+'</div></div>'
   +'</div>'
   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'
-  +'<button class="b" style="background:'+A.co+'" onclick="bump('+m.id+',\'a\',1)">+1 '+esc(A.nm)+'</button>'
-  +'<button class="b" style="background:'+B.co+'" onclick="bump('+m.id+',\'b\',1)">+1 '+esc(B.nm)+'</button>'
-  +'<button class="o" onclick="bump('+m.id+',\'a\',-1)">-1 '+esc(A.nm)+'</button>'
-  +'<button class="o" onclick="bump('+m.id+',\'b\',-1)">-1 '+esc(B.nm)+'</button>'
-  +'<button class="o" style="grid-column:1/3" onclick="setst('+m.id+',\'done\')">Terminer le match (alerte resultats)</button></div>';
+  +'<button class="b" style="background:'+A.co+'" onclick="bump('+JSON.stringify(m.id)+',\'a\',1)">+1 '+esc(A.nm)+'</button>'
+  +'<button class="b" style="background:'+B.co+'" onclick="bump('+JSON.stringify(m.id)+',\'b\',1)">+1 '+esc(B.nm)+'</button>'
+  +'<button class="o" onclick="bump('+JSON.stringify(m.id)+',\'a\',-1)">-1 '+esc(A.nm)+'</button>'
+  +'<button class="o" onclick="bump('+JSON.stringify(m.id)+',\'b\',-1)">-1 '+esc(B.nm)+'</button>'
+  +'<button class="o" style="grid-column:1/3" onclick="setst('+JSON.stringify(m.id)+',\'done\')">Terminer le match (alerte resultats)</button></div>';
  });
 }
 function fillScoreStatics(){
@@ -260,17 +260,31 @@ function vHome(){
 
 // ---------- Discussion du groupe (bin JSONBin separe, ouvert a tous) ----------
 var CHU=localStorage.getItem('wep-chatu')||CHAT_URL,CHK=localStorage.getItem('wep-chatk')||CHAT_KEY;
-var CHAT=[],CHDEL=[];
-try{CHAT=JSON.parse(localStorage.getItem('wep-chat')||'[]');CHDEL=JSON.parse(localStorage.getItem('wep-chatdel')||'[]');}catch(e){}
+var CHAT=[],CHDEL=[],REACTS=[],CMTS=[],CMTSDEL=[];
+try{CHAT=JSON.parse(localStorage.getItem('wep-chat')||'[]');CHDEL=JSON.parse(localStorage.getItem('wep-chatdel')||'[]');REACTS=JSON.parse(localStorage.getItem('wep-reacts')||'[]');CMTS=JSON.parse(localStorage.getItem('wep-cmts')||'[]');CMTSDEL=JSON.parse(localStorage.getItem('wep-cmtsdel')||'[]');}catch(e){}
 function chatOk(){return !!(CHU&&CHK);}
-function chatCache(){try{localStorage.setItem('wep-chat',JSON.stringify(CHAT));localStorage.setItem('wep-chatdel',JSON.stringify(CHDEL));}catch(e){}}
+function chatCache(){try{localStorage.setItem('wep-chat',JSON.stringify(CHAT));localStorage.setItem('wep-chatdel',JSON.stringify(CHDEL));localStorage.setItem('wep-reacts',JSON.stringify(REACTS));localStorage.setItem('wep-cmts',JSON.stringify(CMTS));localStorage.setItem('wep-cmtsdel',JSON.stringify(CMTSDEL));}catch(e){}}
 function peStr(id){var r=null;S.people.forEach(function(x){if(String(x.id)===String(id))r=x;});return r;}
+function teStr(id){var r=null;S.teams.forEach(function(x){if(String(x.id)===String(id))r=x;});return r;}
+function myName(){var p=peStr(myPid());return p?pal(p):'';}
 function chatMerge(d){
- var msgs=(d&&d.messages)||[],dels=(d&&d.del)||[];
+ var msgs=(d&&d.messages)||[],dels=(d&&d.del)||[],reacts=(d&&d.reacts)||[],cmts=(d&&d.cmts)||[],cdels=(d&&d.cmtsDel)||[];
  dels.forEach(function(id){if(CHDEL.indexOf(id)<0)CHDEL.push(id);});
- msgs.forEach(function(m){if(CHDEL.indexOf(m.id)>=0)return;var found=false;CHAT.forEach(function(x){if(x.id===m.id)found=true;});if(!found)CHAT.push(m);});
+ cdels.forEach(function(id){if(CMTSDEL.indexOf(id)<0)CMTSDEL.push(id);});
+ msgs.forEach(function(m){
+  if(CHDEL.indexOf(m.id)>=0)return;
+  var i=-1;CHAT.forEach(function(x,j){if(x.id===m.id)i=j;});
+  if(i<0)CHAT.push(m);
+  else if((m.ed||m.ts||0)>(CHAT[i].ed||CHAT[i].ts||0))CHAT[i]=m;});
  CHAT=CHAT.filter(function(m){return CHDEL.indexOf(m.id)<0;});
  CHAT.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+ reacts.forEach(function(r){var found=false;REACTS.forEach(function(x){if(x.n===r.n&&String(x.pid)===String(r.pid)&&x.k===r.k)found=true;});if(!found)REACTS.push(r);});
+ cmts.forEach(function(c){
+  if(CMTSDEL.indexOf(c.id)>=0)return;
+  var i=-1;CMTS.forEach(function(x,j){if(x.id===c.id)i=j;});
+  if(i<0)CMTS.push(c);
+  else if((c.ed||c.ts||0)>(CMTS[i].ed||CMTS[i].ts||0))CMTS[i]=c;});
+ CMTS=CMTS.filter(function(c){return CMTSDEL.indexOf(c.id)<0;});
 }
 async function pullChat(quiet){
  if(!chatOk())return;
@@ -286,7 +300,7 @@ async function pushChat(){
  if(!chatOk()){alert('Discussion non configuree : URL/cle du bin de chat absentes.');return;}
  await pullChat(true);
  try{
-  var r=await fetch(CHU,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':CHK},body:JSON.stringify({messages:CHAT,del:CHDEL,_sync:new Date().toISOString()})});
+  var r=await fetch(CHU,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':CHK},body:JSON.stringify({messages:CHAT,del:CHDEL,reacts:REACTS,cmts:CMTS,cmtsDel:CMTSDEL,_sync:new Date().toISOString()})});
   if(!r.ok)throw new Error('HTTP '+r.status);
  }catch(e){alert('Message garde sur cet appareil mais non envoye : '+e.message);}
  chatCache();if(tab==='fil')fillChat();
@@ -300,7 +314,10 @@ function postChat(){
  CHAT.push({id:Date.now()+'-'+Math.floor(Math.random()*1e6),pid:pid,au:p?pal(p):'WEPien',ts:Date.now(),tx:v});
  tx.value='';chatCache();fillChat();pushChat();
 }
-function delChat(id){if(!orga)return;if(!confirm('Supprimer ce message pour tout le groupe ?'))return;CHDEL.push(id);CHAT=CHAT.filter(function(m){return m.id!==id;});chatCache();fillChat();pushChat();}
+function delChat(id){var m=null;CHAT.forEach(function(x){if(x.id===id)m=x;});var mine=m&&myPid()!==''&&String(m.pid)===String(myPid());if(!orga&&!mine)return;if(!confirm('Supprimer ce message pour tout le groupe ?'))return;CHDEL.push(id);CHAT=CHAT.filter(function(x){return x.id!==id;});chatCache();fillChat();pushChat();}
+function editChatMsg(id){window.editMsg=id;fillChat();}
+function saveChatEdit(id){var el=document.getElementById('cedit');var v=el.value.trim();if(!v)return;CHAT.forEach(function(m){if(m.id===id){m.tx=v;m.ed=Date.now();}});window.editMsg=null;chatCache();fillChat();pushChat();}
+function delAllChat(){if(!orga)return;if(!confirm('Supprimer TOUS les messages de la discussion pour tout le groupe ?'))return;CHAT.forEach(function(m){if(CHDEL.indexOf(m.id)<0)CHDEL.push(m.id);});CHAT=[];chatCache();fillChat();pushChat();}
 function fillChat(){
  var box=document.getElementById('chatMsgs');if(!box)return;
  var h='',me=myPid();
@@ -308,9 +325,14 @@ function fillChat(){
  CHAT.forEach(function(m){
   var mine=(m.pid!==undefined&&me!==''&&String(m.pid)===String(me));
   var d=new Date(m.ts||0);
+  var btns='';
+  if(mine)btns+=' <button class="o" style="font-size:9px" onclick="editChatMsg(\''+m.id+'\')">Modifier</button>';
+  if(mine||orga)btns+=' <button class="o" style="font-size:9px;color:#b91c1c" onclick="delChat(\''+m.id+'\')">Suppr.</button>';
   h+='<div style="align-self:'+(mine?'flex-end':'flex-start')+';max-width:85%;background:'+(mine?'var(--dark)':'#fff')+';color:'+(mine?'#fff':'inherit')+';border:1px solid var(--line);border-radius:12px;padding:7px 10px">'
-   +'<div style="font-size:10px;color:'+(mine?'#cbd5e1':'#94a3b8')+'"><b>'+esc(m.au||'?')+'</b> &middot; '+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+(orga?' <button class="o" style="font-size:9px;color:#b91c1c" onclick="delChat(\''+m.id+'\')">Suppr.</button>':'')+'</div>'
-   +'<div style="font-size:13px;white-space:pre-wrap">'+esc(m.tx)+'</div></div>';
+   +'<div style="font-size:10px;color:'+(mine?'#cbd5e1':'#94a3b8')+'"><b>'+esc(m.au||'?')+'</b> &middot; '+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+(m.ed?' <i>(modifie)</i>':'')+btns+'</div>';
+  if(window.editMsg===m.id)h+='<div class="row" style="margin-top:4px"><input id="cedit" style="flex:1;font-size:12px" value="'+esc(m.tx)+'"><button class="b" style="font-size:11px" onclick="saveChatEdit(\''+m.id+'\')">OK</button></div>';
+  else h+='<div style="font-size:13px;white-space:pre-wrap">'+esc(m.tx)+'</div>';
+  h+='</div>';
  });
  box.innerHTML=h;box.scrollTop=box.scrollHeight;
 }
@@ -318,21 +340,26 @@ function fillChat(){
 // ---------- Fil WEP ----------
 function vNews(){
  var h='';
- h+=vSyncBox();
  if(orga){h+='<div class="card" style="background:#fffbeb;border-color:#fde68a"><div class="h">LIENS A PARTAGER</div><div style="font-size:12px"><b>Consultation (WEPiens) :</b> spectateur : lecture de toutes les donnees + discussion du groupe. Modifications reservees a l organisateur.<br><span style="word-break:break-all">'+esc(location.href.split('?')[0].split('#')[0])+'</span></div><div style="font-size:12px;margin-top:6px"><b>Organisateur (a garder prive) :</b> lien avec code '+esc(ORGA_CODE)+'<br><span style="word-break:break-all">'+esc(orgaLink)+'</span></div></div>';}
  if(orga){h+='<div class="card"><div class="h">LIENS PERSONNELS (un par WEPien)</div><div style="font-size:11px;color:#64748b;margin-bottom:6px">Chaque lien identifie automatiquement son destinataire dans la discussion : pas de nom a choisir. A envoyer a chacun.</div>';S.people.forEach(function(p){var l=location.href.split('?')[0].split('#')[0]+'?p='+p.id;h+='<div style="font-size:12px;padding:3px 0"><b>'+esc(pal(p))+'</b> : <span style="word-break:break-all;color:#475569">'+esc(l)+'</span></div>';});h+='</div>';}
  if(orga){h+='<div class="card"><textarea id="ndraft" rows="2" placeholder="Une actu, une annonce, un souvenir..."></textarea><div style="margin-top:8px"><button class="b" onclick="postNews()">Publier</button></div></div>';}
  S.news.forEach(function(n){
-  h+='<div class="card" style="'+(n.pin?'border:2px solid var(--dark)':'')+'"><div class="row"><b style="font-size:13px">'+esc(n.au)+'</b><span style="font-size:11px;color:#94a3b8">'+esc(n.dt)+'</span>'+(n.pin?'<span class="badge b-done">Annonce</span>':'')+(orga?'<button class="o" style="font-size:10px;margin-left:auto;color:#b91c1c" onclick="delNews('+n.id+')">Supprimer</button>':'')+'</div>';
-  h+='<div style="font-size:13px;margin-top:6px">'+esc(n.tx)+'</div>';
+  var nid=JSON.stringify(n.id);
+  var editing=window.editNewsId===n.id;
+  h+='<div class="card" style="'+(n.pin?'border:2px solid var(--dark)':'')+'"><div class="row"><b style="font-size:13px">'+esc(n.au)+'</b><span style="font-size:11px;color:#94a3b8">'+esc(n.dt)+'</span>'+(n.pin?'<span class="badge b-done">Annonce</span>':'')+(orga?'<span class="row" style="margin-left:auto"><button class="o" style="font-size:10px" onclick="editNews('+nid+')">Modifier</button><button class="o" style="font-size:10px;color:#b91c1c" onclick="delNews('+nid+')">Supprimer</button></span>':'')+'</div>';
+  if(editing)h+='<textarea id="netxt" rows="3" style="margin-top:6px">'+esc(n.tx)+'</textarea><div class="row" style="margin-top:6px"><button class="b" onclick="saveNewsEdit('+nid+')">Enregistrer</button><button class="o" onclick="cancelNewsEdit()">Annuler</button></div>';
+  else h+='<div style="font-size:13px;margin-top:6px;white-space:pre-wrap">'+esc(n.tx)+'</div>';
   h+='<div class="row" style="margin-top:8px">';
-  [['F','&#128293;'],['P','&#128077;'],['B','&#127936;'],['H','&#128514;']].forEach(function(e){
-   var c=(n.re&&n.re[e[0]])||0;
-   h+='<button class="o" style="font-size:11px;border-radius:999px" onclick="react('+n.id+',\''+e[0]+'\')">'+e[1]+' '+c+'</button>';});
+  [['F','&#128293;'],['P','&#128077;'],['B','&#127942;'],['H','&#128514;']].forEach(function(e){
+   var c=(n.re&&n.re[e[0]])||0,mine=false;
+   REACTS.forEach(function(r){if(r.n===n.id&&r.k===e[0]){c++;if(myPid()!==''&&String(r.pid)===String(myPid()))mine=true;}});
+   h+='<button class="o" style="font-size:11px;border-radius:999px'+(mine?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="reactNews('+nid+',\''+e[0]+'\')">'+e[1]+' '+c+'</button>';});
   h+='</div><div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px">';
-  n.cm.forEach(function(c){h+='<div style="font-size:12px;color:#475569"><b>'+esc(c.au)+' :</b> '+esc(c.tx)+'</div>';});
-  h+='<div class="row" style="margin-top:6px"><input id="nc'+n.id+'" style="flex:1;font-size:12px" placeholder="Commenter..."><button class="o" style="font-size:11px" onclick="comment('+n.id+')">Envoyer</button></div></div></div>';});
- h+='<div class="card"><div class="h">DISCUSSION DU GROUPE</div>';
+  (n.cm||[]).forEach(function(c){h+='<div style="font-size:12px;color:#475569"><b>'+esc(c.au)+' :</b> '+esc(c.tx)+'</div>';});
+  CMTS.forEach(function(c){if(c.n!==n.id)return;var mine=myPid()!==''&&String(c.pid)===String(myPid());
+   h+='<div style="font-size:12px;color:#475569"><b>'+esc(c.au)+' :</b> '+esc(c.tx)+(mine||orga?' <button class="o" style="font-size:9px;color:#b91c1c" onclick="delCmt(\''+c.id+'\')">Suppr.</button>':'')+'</div>';});
+  h+='<div class="row" style="margin-top:6px"><input id="nc'+n.id+'" style="flex:1;font-size:12px" placeholder="'+(myName()?'Commenter en tant que '+esc(myName()):'Commenter (ouvre ton lien personnel)')+'..." onkeydown="if(event.key===\'Enter\')commentNews('+nid+')"><button class="o" style="font-size:11px" onclick="commentNews('+nid+')">Envoyer</button></div></div></div>';});
+ h+='<div class="card"><div class="row"><div class="h">DISCUSSION DU GROUPE</div>'+(orga?'<button class="o" style="font-size:10px;margin-left:auto;color:#b91c1c" onclick="delAllChat()">Tout effacer</button>':'')+'</div>';
  if(!chatOk())h+='<div style="font-size:12px;color:#b91c1c">Discussion non configuree : URL/cle du bin de chat absentes du code.</div>';
  h+='<div id="chatMsgs" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;margin:6px 0"></div>';
  var opts='';S.people.forEach(function(p){opts+='<option value="'+p.id+'"'+(String(p.id)===String(myPid())?' selected':'')+'>'+esc(pal(p))+'</option>';});
@@ -343,10 +370,19 @@ function vNews(){
  return h;
 }
 function postNews(){var v=document.getElementById('ndraft').value.trim();if(!v)return;
- S.news.unshift({id:Date.now(),au:'JB',dt:new Date().toLocaleDateString('fr-FR'),pin:false,tx:v,cm:[],re:{}});save();render();}
-function comment(id){var el=document.getElementById('nc'+id);var v=el.value.trim();if(!v)return;
- S.news.forEach(function(n){if(n.id===id)n.cm.push({au:'Modo',tx:v});});el.value='';save();render();}
-function react(id,k){S.news.forEach(function(n){if(n.id!==id)return;n.re=n.re||{};n.re[k]=(n.re[k]||0)+1;});save();render();}
+ S.news.unshift({id:Date.now(),au:myName()||'Orga',dt:new Date().toLocaleDateString('fr-FR'),pin:false,tx:v,cm:[],re:{}});save();render();}
+function editNews(id){if(!orga)return;window.editNewsId=id;render();}
+function cancelNewsEdit(){window.editNewsId=null;render();}
+function saveNewsEdit(id){if(!orga)return;var v=document.getElementById('netxt').value.trim();if(!v)return;S.news.forEach(function(n){if(n.id===id)n.tx=v;});window.editNewsId=null;save();render();}
+function reactNews(id,k){var pid=myPid();if(!pid){alert('Ouvre ton lien personnel pour reagir.');return;}
+ var i=-1;REACTS.forEach(function(r,j){if(r.n===id&&r.k===k&&String(r.pid)===String(pid))i=j;});
+ if(i>=0)REACTS.splice(i,1);else REACTS.push({n:id,pid:pid,k:k});
+ chatCache();render();pushChat();}
+function commentNews(id){var el=document.getElementById('nc'+id);var v=el.value.trim();if(!v)return;
+ var pid=myPid();if(!pid){alert('Ouvre ton lien personnel pour commenter.');return;}
+ CMTS.push({id:Date.now()+'-'+Math.floor(Math.random()*1e6),n:id,pid:pid,au:myName()||'WEPien',ts:Date.now(),tx:v});
+ el.value='';chatCache();render();pushChat();}
+function delCmt(id){var c=null;CMTS.forEach(function(x){if(x.id===id)c=x;});var mine=c&&myPid()!==''&&String(c.pid)===String(myPid());if(!orga&&!mine)return;CMTSDEL.push(id);CMTS=CMTS.filter(function(x){return x.id!==id;});chatCache();render();pushChat();}
 
 // ---------- Live ----------
 function vLive(){
@@ -355,8 +391,8 @@ function vLive(){
  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px">';
  S.teams.forEach(function(t){h+='<div class="card" style="margin:0"><b>'+tp(t)+'</b><div class="row" style="margin-top:8px">';
   S.people.forEach(function(p){var on=t.mb.indexOf(p.id)>=0;
-   h+='<button class="o" style="font-size:11px;border-radius:999px'+(on?';background:'+t.co+';color:#fff;border-color:'+t.co:'')+'" '+(orga?'':'disabled')+' onclick="togmb('+t.id+','+p.id+')">'+esc(pal(p))+'</button>';});
-  h+='</div>'+(orga?'<button class="o" style="font-size:10px;margin-top:8px;color:#b91c1c" onclick="delTeam('+t.id+')">Supprimer l\'equipe</button>':'')+'</div>';});
+   h+='<button class="o" style="font-size:11px;border-radius:999px'+(on?';background:'+t.co+';color:#fff;border-color:'+t.co:'')+'" '+(orga?'':'disabled')+' onclick="togmb('+JSON.stringify(t.id)+','+JSON.stringify(p.id)+')">'+esc(pal(p))+'</button>';});
+  h+='</div>'+(orga?'<button class="o" style="font-size:10px;margin-top:8px;color:#b91c1c" onclick="delTeam('+JSON.stringify(t.id)+')">Supprimer l\'equipe</button>':'')+'</div>';});
  h+='</div></div>';
  h+='<div class="card"><div class="h">MATCHS, CALENDRIER &amp; JOUEURS</div>';
  if(orga){h+='<div class="row"><input id="mdi" value="Basket 3x3" style="width:120px"><input id="mtm" placeholder="Sam 15h30" style="width:100px"><select id="ma">';
@@ -370,13 +406,13 @@ function vLive(){
   ['a','b'].forEach(function(s){
    h+='<div class="row" style="justify-content:flex-start"><span style="font-size:10px;color:#94a3b8">'+esc(te(m[s]).nm)+' :</span>';
    S.people.forEach(function(p){var on=m['p'+s].indexOf(p.id)>=0;
-    h+='<button class="o" style="font-size:10px;border-radius:999px;padding:2px 7px'+(on?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="togpl('+m.id+',\''+s+'\','+p.id+')">'+esc(pal(p))+'</button>';});
+    h+='<button class="o" style="font-size:10px;border-radius:999px;padding:2px 7px'+(on?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="togpl('+JSON.stringify(m.id)+',\''+s+'\','+JSON.stringify(p.id)+')">'+esc(pal(p))+'</button>';});
    h+='</div>';});
   h+='</div>';
-  h+='<div class="row" style="margin-top:8px"><button class="o" onclick="bump('+m.id+',\'a\',1)">+ A</button><button class="o" onclick="bump('+m.id+',\'a\',-1)">- A</button><button class="o" onclick="bump('+m.id+',\'b\',1)">+ B</button><button class="o" onclick="bump('+m.id+',\'b\',-1)">- B</button>';
-   if(m.st==='soon')h+='<button class="b" onclick="setst('+m.id+',\'live\')">Demarrer</button>';
-   if(m.st!=='done')h+='<button class="b" onclick="setst('+m.id+',\'done\')">Terminer</button>';
-   h+=(orga?'<button class="o" style="color:#b91c1c" onclick="delMatch('+m.id+')">Supprimer</button>':'');
+  h+='<div class="row" style="margin-top:8px"><button class="o" onclick="bump('+JSON.stringify(m.id)+',\'a\',1)">+ A</button><button class="o" onclick="bump('+JSON.stringify(m.id)+',\'a\',-1)">- A</button><button class="o" onclick="bump('+JSON.stringify(m.id)+',\'b\',1)">+ B</button><button class="o" onclick="bump('+JSON.stringify(m.id)+',\'b\',-1)">- B</button>';
+   if(m.st==='soon')h+='<button class="b" onclick="setst('+JSON.stringify(m.id)+',\'live\')">Demarrer</button>';
+   if(m.st!=='done')h+='<button class="b" onclick="setst('+JSON.stringify(m.id)+',\'done\')">Terminer</button>';
+   h+=(orga?'<button class="o" style="color:#b91c1c" onclick="delMatch('+JSON.stringify(m.id)+')">Supprimer</button>':'');
    h+='</div>';
   h+='</div>';});
  return h;
@@ -389,24 +425,49 @@ function togmb(tid,pid){S.teams.forEach(function(t){if(t.id!==tid)return;var i=t
 function togpl(mid,s,pid){S.matches.forEach(function(m){if(m.id!==mid)return;var arr=m['p'+s];
  var i=arr.indexOf(pid);if(i>=0)arr.splice(i,1);else arr.push(pid);});save();render();}
 function addMatch(){S.matches.push({id:Date.now(),di:document.getElementById('mdi').value,st:'soon',tm:document.getElementById('mtm').value,
- a:+document.getElementById('ma').value,b:+document.getElementById('mb').value,sa:null,sb:null,pa:[],pb:[],ts:null});save();render();}
+ a:(teStr(document.getElementById('ma').value)||{id:0}).id,b:(teStr(document.getElementById('mb').value)||{id:0}).id,sa:null,sb:null,pa:[],pb:[],ts:null});save();render();}
 
 // ---------- WEPiens ----------
 var mSearch='';
 function vMembers(){
- var h='<div class="card"><div class="row"><input id="sq" placeholder="Rechercher (nom, prenom, alias)..." style="width:180px" value="'+esc(mSearch)+'" oninput="mSearch=this.value;render()">';
- if(orga){h+='<input id="mfn" placeholder="Prenom" style="width:90px"><input id="mmln" placeholder="Nom" style="width:100px"><input id="mal" placeholder="Alias" style="width:80px"><input id="mbd" type="date"><input type="file" accept="image/*" id="mimgf" style="font-size:11px" title="Photo du WEPien" onchange="personPick(this)"><input id="pimgu" placeholder="ou photo par URL (https)" style="width:170px;font-size:11px" title="Adresse d une photo hebergee (ex: GitHub Pages,Perso). Si les deux sont donnes, le dernier saisi prime." onchange="personUrl(this.value)"><button class="b" onclick="addPerson()" id="maddbtn">Ajouter</button><button class="o" onclick="cancelEdit()" id="mcancelbtn" style="display:none">Annuler</button>';}
- h+='</div><div style="font-size:11px;color:#94a3b8;margin-top:6px">Stats personnelles indicatives, sans classement individuel.</div></div><div class="grid">';
+ var h='';
  var st={};
  S.matches.filter(function(m){return m.st==='done'}).forEach(function(m){
   m.pa.concat(m.pb).forEach(function(i){st[i]=st[i]||{p:0,w:0};st[i].p++;
    var inA=m.pa.indexOf(i)>=0;
    if((inA&&m.sa>m.sb)||(!inA&&m.sb>m.sa))st[i].w++;});});
- var q=mSearch.toLowerCase();
- S.people.filter(function(p){return (p.fn+' '+p.ln+' '+p.al).toLowerCase().indexOf(q)>=0;}).forEach(function(p){
-  var s=st[p.id]||{p:0,w:0};
-  h+='<div class="pers"><div class="avatar" style="background:'+p.co+';'+(p.img?'background-image:url('+p.img+');background-size:cover;background-position:center;':'')+'">'+(p.img?'':esc((p.fn[0]+p.ln[0]).toUpperCase()))+'</div><b style="font-size:13px">'+esc(p.fn+' '+p.ln)+'</b><div style="font-size:11px;color:#64748b">&laquo; '+esc(p.al) +' &raquo;</div><div style="font-size:10px;color:#94a3b8">'+p.yrs.length+' editions &middot; '+s.p+' matchs &middot; '+s.w+' victoires</div>'+(orga?'<button class="o" style="font-size:10px;margin-top:6px" onclick="editPerson('+p.id+')">Modifier</button><button class="o" style="font-size:10px;margin-top:6px;color:#b91c1c" onclick="delPerson('+p.id+')">Supprimer</button>':'')+'</div>';});
+ var me=peStr(myPid());
+ if(me){
+  var ms=st[me.id]||{p:0,w:0};
+  h+='<div class="card"><div class="h">MA FICHE</div><div class="row" style="align-items:flex-start;gap:14px">';
+  h+='<div class="avatar" style="background:'+me.co+';'+(me.img?'background-image:url('+me.img+');background-size:cover;background-position:center;':'')+';width:74px;height:74px;flex-shrink:0">'+(me.img?'':esc((me.fn[0]+me.ln[0]).toUpperCase()))+'</div>';
+  h+='<div style="flex:1"><b style="font-size:15px">'+esc(me.fn+' '+me.ln)+'</b><div style="font-size:12px;color:#64748b">&laquo; '+esc(me.al)+' &raquo;</div>';
+  h+='<div style="font-size:12px;margin-top:6px;line-height:1.7">'+me.yrs.length+' &eacute;ditions<br>'+ms.p+' matchs jou&eacute;s<br>'+ms.w+' matchs gagn&eacute;s<br>'+(ms.p-ms.w)+' matchs perdus</div>';
+  h+='<div class="row" style="margin-top:8px;flex-wrap:wrap"><input id="myal" placeholder="Pseudo" style="width:110px;font-size:12px" value="'+esc(me.al)+'"><input id="mybd" type="date" style="font-size:12px" value="'+esc(me.bd||'')+'"><button class="b" style="font-size:12px" onclick="saveMyProfile()">Enregistrer</button></div>';
+  h+='<div style="font-size:10px;color:#94a3b8;margin-top:4px">Via ton lien personnel, toi seul modifies ton pseudo et ta date de naissance.</div></div></div></div>';
+ }
+ if(orga){h+='<div class="card"><div class="row"><input id="mfn" placeholder="Prenom" style="width:90px"><input id="mmln" placeholder="Nom" style="width:100px"><input id="mal" placeholder="Alias" style="width:80px"><input id="mbd" type="date"><input type="file" accept="image/*" id="mimgf" style="font-size:11px" title="Photo du WEPien" onchange="personPick(this)"><input id="pimgu" placeholder="ou photo par URL (https)" style="width:170px;font-size:11px" title="Adresse d une photo hebergee" onchange="personUrl(this.value)"><button class="b" onclick="addPerson()" id="maddbtn">Ajouter</button><button class="o" onclick="cancelEdit()" id="mcancelbtn" style="display:none">Annuler</button></div><div style="font-size:11px;color:#94a3b8;margin-top:6px">Stats personnelles indicatives, sans classement individuel.</div></div>';}
+ h+='<div class="grid">';
+ S.people.forEach(function(p){
+  if(me&&String(p.id)===String(me.id))return;
+  var s2=st[p.id]||{p:0,w:0};
+  h+='<div class="pers"><div class="avatar" style="background:'+p.co+';'+(p.img?'background-image:url('+p.img+');background-size:cover;background-position:center;':'')+'">'+(p.img?'':esc((p.fn[0]+p.ln[0]).toUpperCase()))+'</div><b style="font-size:13px">'+esc(p.fn+' '+p.ln)+'</b><div style="font-size:11px;color:#64748b">&laquo; '+esc(p.al)+' &raquo;</div><div style="font-size:10px;color:#94a3b8;line-height:1.6">'+p.yrs.length+' &eacute;ditions<br>'+s2.p+' matchs jou&eacute;s<br>'+s2.w+' gagn&eacute;s<br>'+(s2.p-s2.w)+' perdus</div>'+(orga?'<button class="o" style="font-size:10px;margin-top:6px" onclick="editPerson('+JSON.stringify(p.id)+')">Modifier</button><button class="o" style="font-size:10px;margin-top:6px;color:#b91c1c" onclick="delPerson('+JSON.stringify(p.id)+')">Supprimer</button>':'')+'</div>';});
  h+='</div>';return h;
+}
+async function saveMyProfile(){
+ var pid=myPid();if(!pid){alert('Ouvre ton lien personnel pour modifier ta fiche.');return;}
+ var al=document.getElementById('myal').value.trim(),bd=document.getElementById('mybd').value;
+ await pullSync(true);
+ var p=peStr(pid);if(!p){alert('Fiche introuvable.');return;}
+ if(al)p.al=al;p.bd=bd||null;
+ S._sync=new Date().toISOString();
+ try{localStorage.setItem('wep-site',JSON.stringify(S));}catch(e){}
+ try{
+  var r=await fetch(SYU,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':SYK},body:JSON.stringify(S)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  alert('Ta fiche est a jour pour tout le groupe.');
+ }catch(e){alert('Modification non envoyee : '+e.message);}
+ render();
 }
 var editId=null,editImg=null;
 function editPerson(id){var p=pe(id);if(!p)return;editId=id;editImg=p.img||null;render();
@@ -458,7 +519,7 @@ function vArch(){
   h+='<div style="font-size:13px;padding:4px 0 2px"><b>Presences ('+prN(e)+') :</b></div>';
   if(orga){h+='<div class="row">';
    S.people.forEach(function(pp){var on=e.pr.indexOf(pp.id)>=0;
-    h+='<button class="o" style="font-size:10px;border-radius:999px;padding:2px 7px'+(on?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="togPr('+pp.id+')" title="'+esc(pp.fn+' '+pp.ln)+'">'+esc(pal(pp))+'</button>';});
+    h+='<button class="o" style="font-size:10px;border-radius:999px;padding:2px 7px'+(on?';background:var(--dark);color:#fff;border-color:var(--dark)':'')+'" onclick="togPr('+JSON.stringify(pp.id)+')" title="'+esc(pp.fn+' '+pp.ln)+'">'+esc(pal(pp))+'</button>';});
    h+='<span style="font-size:10px;color:#94a3b8;align-self:center">clic = present / absent</span></div>';}
   else{h+='<div style="font-size:13px">'+esc(e.pr.filter(function(i){return pe(i);}).map(function(i){return pal(pe(i));}).join(', '))+'</div>';}
   h+='<div class="h" style="margin-top:12px">EQUIPES (composition conservee)</div>';
@@ -590,11 +651,11 @@ function drawProj(){
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div style="font-size:100px;font-weight:900;color:'+A.co+'">'+(m.sa||0)+'</div><div style="font-size:100px;font-weight:900;color:'+B.co+'">'+(m.sb||0)+'</div></div>';
   h+='<div id="pchr" style="font-size:30px;font-weight:800;color:var(--amber)">&#9201; '+(m.ts?nfmt(Date.now()-m.ts):'--:--')+'</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px">';
-  h+='<button class="b" style="background:'+A.co+'" onclick="bump('+m.id+',\'a\',1)">+1</button>';
-  h+='<button class="o" onclick="bump('+m.id+',\'a\',-1)">-1</button>';
-  h+='<button class="b" style="background:'+B.co+'" onclick="bump('+m.id+',\'b\',1)">+1</button>';
-  h+='<button class="o" onclick="bump('+m.id+',\'b\',-1)">-1</button>';
-  h+='</div><button class="o" style="width:100%;margin-top:8px" onclick="setst('+m.id+',\'done\')">Terminer le match (alerte + rotation)</button>';
+  h+='<button class="b" style="background:'+A.co+'" onclick="bump('+JSON.stringify(m.id)+',\'a\',1)">+1</button>';
+  h+='<button class="o" onclick="bump('+JSON.stringify(m.id)+',\'a\',-1)">-1</button>';
+  h+='<button class="b" style="background:'+B.co+'" onclick="bump('+JSON.stringify(m.id)+',\'b\',1)">+1</button>';
+  h+='<button class="o" onclick="bump('+JSON.stringify(m.id)+',\'b\',-1)">-1</button>';
+  h+='</div><button class="o" style="width:100%;margin-top:8px" onclick="setst('+JSON.stringify(m.id)+',\'done\')">Terminer le match (alerte + rotation)</button>';
  }else{
   h+='<div style="color:#64748b;font-size:13px;margin-bottom:14px">Aucun match en cours &middot; rotation automatique</div>';
   if(slide%3===0){h+='<div class="h">CLASSEMENT</div>';
@@ -617,74 +678,3 @@ function drawProj(){
  el.innerHTML=h;
 }
 
-// ---------- Noyau ----------
-function nav(){var n=document.getElementById('nav');var h='';
- TABS.forEach(function(t){h+='<button class="'+(tab===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';});
- n.innerHTML=h;}
-function go(t){tab=t;nav();render();}
-function render(){var app=document.getElementById('app');if(!app)return;syncBadge();syncFoot();
- var h='';
- if(tab==='scoreboard')h=vScore();
- if(tab==='accueil')h=vHome();
- if(tab==='fil')h=vNews();
- if(tab==='live')h=vLive();
- if(tab==='membres')h=vMembers();
- if(tab==='archives')h=vArch();
- app.innerHTML=h;
- var mb=document.getElementById('modeBtn');
- if(mb)mb.textContent=orga?'Mode organisateur OK':'Mode spectateur';
- var rb=document.getElementById('resetBtn');if(rb)rb.style.display=orga?'':'none';
- var lb2=document.getElementById('logoBtn');if(lb2)lb2.style.display=orga?'':'none';
- if(tab==='membres'&&orga){var abtn=document.getElementById('maddbtn'),acbtn=document.getElementById('mcancelbtn');
-  if(abtn)abtn.textContent=editId?'Enregistrer':'Ajouter';
-  if(acbtn)acbtn.style.display=editId?'':'none';
-  if(editId){var ep=pe(editId);
-   if(ep){document.getElementById('mfn').value=ep.fn;document.getElementById('mmln').value=ep.ln;
-    document.getElementById('mal').value=ep.al||'';document.getElementById('mbd').value=ep.bd||'';
-    var pu=document.getElementById('pimgu');if(pu)pu.value=(ep.img&&ep.img.indexOf('data:')!==0)?ep.img:'';}}}
- if(tab==='scoreboard'){fillScoreLive();fillScoreStatics();}
- if(tab==='fil'){fillChat();}
-}
-function delPerson(id){if(!confirm('Supprimer ce WEPien ? Il sera retire des equipes et des matchs.'))return;
- S.people=S.people.filter(function(p){return p.id!==id;});
- S.teams.forEach(function(t){t.mb=t.mb.filter(function(i){return i!==id;});});
- S.matches.forEach(function(m){m.pa=m.pa.filter(function(i){return i!==id;});m.pb=m.pb.filter(function(i){return i!==id;});});
- save();render();}
-function delTeam(id){if(!confirm('Supprimer cette equipe ? Ses matchs seront aussi supprimes.'))return;
- S.teams=S.teams.filter(function(t){return t.id!==id;});
- S.matches=S.matches.filter(function(m){return m.a!==id&&m.b!==id;});
- save();render();}
-function delMatch(id){if(!confirm('Supprimer ce match ?'))return;
- S.matches=S.matches.filter(function(m){return m.id!==id;});save();render();}
-function delNews(id){if(!confirm('Supprimer cette publication ?'))return;
- S.news=S.news.filter(function(n){return n.id!==id;});save();render();}
-document.getElementById('modeBtn').onclick=function(){alert(orga?'Tu es deja en mode organisateur (lien organisateur).':'Mode organisateur : ouvre le lien organisateur (avec le code).');};
-function applyLogo(){var l=localStorage.getItem('wep-logo');var w=document.getElementById('logoWrap');
- if(!w)return;if(l){w.innerHTML='<img src="'+l+'" alt="WEP" style="max-height:88px;vertical-align:middle;border-radius:8px">';}
- else{w.innerHTML='WEP &#127936;';}}
-function logoPick(input){var f=input.files[0];if(!f)return;var r=new FileReader();
- r.onload=function(){var img=new Image();img.onload=function(){var c=document.createElement('canvas');var maxW=420,scale=Math.min(1,maxW/img.width);
-  c.width=img.width*scale;c.height=img.height*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  localStorage.setItem('wep-logo',c.toDataURL('image/png'));applyLogo();};
-  img.src=r.result;};r.readAsDataURL(f);}
-function logoDel(){localStorage.removeItem('wep-logo');applyLogo();}
-document.getElementById('logoBtn').onclick=function(){document.getElementById('logoFile').click();};
-applyLogo();
-document.getElementById('resetBtn').onclick=function(){if(confirm('Reinitialiser toutes les donnees de cet appareil et revenir aux donnees par defaut du code ?')){localStorage.removeItem('wep-site');location.reload();}};
- syncBadge();syncFoot();pullSync(true);pullChat(true);
- setInterval(function(){pullSync(true);},20000);
- setInterval(function(){if(tab==='fil')pullChat(true);},15000);
- document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){pullSync(true);pullChat(true);}});
-var savedTab=sessionStorage.getItem('wep-tab');
-if(savedTab){tab=savedTab;sessionStorage.removeItem('wep-tab');}
-nav();render();
-setInterval(function(){
- var c=document.getElementById('clock');if(c)c.textContent=new Date().toLocaleTimeString('fr-FR');
- var lchr=document.getElementById('lchr'),lsco=document.getElementById('lsco');
- var live=S.matches.filter(function(m){return m.st==='live';})[0];
- if(live&&lchr){lchr.innerHTML='&#9201; '+(live.ts?nfmt(Date.now()-live.ts):'--:--');}
- if(live&&lsco){lsco.textContent=(live.sa||0)+' - '+(live.sb||0);}
-},1000);
-</script>
-</body>
-</html>
