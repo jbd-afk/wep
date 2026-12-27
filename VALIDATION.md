@@ -1,6 +1,6 @@
 # Validation locale — WEP V2
 
-Date : 26/12/2026.
+Date : 26/12/2026, complément archives et Drive du 27/12/2026.
 
 ## Contrôles effectués
 
@@ -14,12 +14,14 @@ Date : 26/12/2026.
 - Initialisation simulée : 16 lectures REST publiques, session chargée et accueil rendu, sans appel Auth inattendu.
 - Edge Function chargée avec le type stripping Node/Deno simulé.
 - Edge Function testée avec Supabase et ORS simulés : JWT utilisateur, contrôle Orga, clé secrète dans `apikey`, géocodage, matrice voiture et upsert du cache.
-- Copie `supabase/schema.sql` comparée au canevas SQL : contenu identique.
+- Version du 27/12/2026 : Photon HeiGIT, matrice HeiGIT, adresse seule puis repli sur le libellé complet. Les trois scénarios simulés renvoient les statuts 200, 200 et 422 comme prévu. La copie livrée est strictement identique au canevas testé.
+- Archives V2.2 : **9 contrôles fonctionnels** avec Supabase simulé : bouton et formulaire de création Orga, `INSERT` avec photo/album Drive, sélection et rendu, conversion du lien Drive en vignette, `UPDATE` sans doublon, refus d’une année dupliquée, de dates incohérentes ou futures et d’une URL non HTTPS, lecture publique sans contrôles Orga. **16 rendus** Orga/visiteur des huit écrans ne contiennent aucun fragment `undefined` ou `[object Object]`.
+- Copies `supabase/schema.sql` et de la Edge Function comparées à leurs canevas : contenu identique.
 
 ## Ce qui n’est pas validé
 
-- Aucun appel réseau réel n’a été fait depuis ces tests vers le projet Supabase ou OpenRouteService.
-- La Edge Function n’est pas déployée sur le projet réel.
+- Les tests locaux ne contactent pas le projet Supabase ou OpenRouteService. Jean-Baptiste a néanmoins validé le calcul réel des trajets le 27/12/2026 après déploiement de la version HeiGIT/Photon.
+- La création manuelle d’archive et l’affichage des vrais liens Drive doivent être recettés sur le projet réel après publication.
 - Le comportement Realtime, les politiques RLS et Storage doivent être recettés avec deux vrais appareils/comptes de test.
 - Aucun navigateur graphique n’était disponible dans l’environnement de build : la recette visuelle reste à faire.
 - L’import distant est désactivé ; seule la sauvegarde JSON est livrée.

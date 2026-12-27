@@ -144,10 +144,10 @@ Deno.serve(async (req) => {
     if (toCalculate.length > 0) {
       const country = Deno.env.get("ORS_COUNTRY") || "FR";
       async function geocode(text: string): Promise<Coordinates> {
-        const url = new URL("https://api.openrouteservice.org/geocode/search");
-        url.searchParams.set("text", text);
-        url.searchParams.set("size", "1");
-        if (country) url.searchParams.set("boundary.country", country);
+        const url = new URL("https://api.heigit.org/photon/v1/api");
+        url.searchParams.set("q", text);
+        url.searchParams.set("limit", "1");
+        if (country) url.searchParams.set("countrycode", country);
         const response = await fetch(url, { headers: { Authorization: orsKey, Accept: "application/json" } });
         if (!response.ok) throw new Error(`Géocodage HTTP ${response.status}`);
         const data = await response.json();
@@ -161,9 +161,17 @@ Deno.serve(async (req) => {
 
       let destinationCoordinates: Coordinates;
       try {
-        destinationCoordinates = await geocode(destination);
-      } catch (error) {
-        return json({ error: `Lieu introuvable : ${errorMessage(error)}` }, 422);
+        // La carte Google utilise l'adresse seule : le nom du lieu peut perturber Photon.
+        destinationCoordinates = await geocode(session.address.trim());
+      } catch (addressError) {
+        if (errorMessage(addressError) !== "Adresse ou ville non trouvée") {
+          return json({ error: `Lieu introuvable : ${errorMessage(addressError)}` }, 422);
+        }
+        try {
+          destinationCoordinates = await geocode(destination);
+        } catch (error) {
+          return json({ error: `Lieu introuvable : ${errorMessage(error)}` }, 422);
+        }
       }
 
       const locations: Coordinates[] = [];
@@ -180,7 +188,7 @@ Deno.serve(async (req) => {
 
       if (calculableOrigins.length > 0) {
         const destinationIndex = locations.length;
-        const matrixResponse = await fetch("https://api.openrouteservice.org/v2/matrix/driving-car", {
+        const matrixResponse = await fetch("https://api.heigit.org/openrouteservice/v2/matrix/driving-car", {
           method: "POST",
           headers: { Authorization: orsKey, "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({

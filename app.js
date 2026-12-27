@@ -73,6 +73,19 @@
     } catch {}
     return "";
   }
+  function imageUrl(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      const url = new URL(raw);
+      if (url.protocol === "https:" && url.hostname === "drive.google.com") {
+        const pathId = url.pathname.match(/\/file\/d\/([^/]+)/)?.[1];
+        const id = pathId || url.searchParams.get("id");
+        if (id) return safeUrl(`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1600`);
+      }
+    } catch {}
+    return safeUrl(raw);
+  }
   function formatDate(value) {
     if (!value) return "Date à préciser";
     const date = new Date(`${String(value).slice(0, 10)}T12:00:00`);
@@ -545,11 +558,38 @@
   async function saveArchive(id, form) {
     requireOrga();
     const data = new FormData(form);
-    await update("archives", `id=eq.${id}`, {
-      year: String(data.get("year") || "").trim(), start_date: data.get("start_date"), end_date: data.get("end_date"),
-      venue_name: String(data.get("venue_name") || "").trim(), address: String(data.get("address") || "").trim(),
-      photo_url: String(data.get("photo_url") || "").trim() || null, album_url: String(data.get("album_url") || "").trim() || null
-    });
+    const year = String(data.get("year") || "").trim();
+    const startDate = String(data.get("start_date") || "");
+    const endDate = String(data.get("end_date") || "");
+    if (!year) throw new Error("Renseigne l’année de la session.");
+    if (!startDate || !endDate) throw new Error("Renseigne les dates de début et de fin.");
+    if (endDate < startDate) throw new Error("La date de fin doit suivre la date de début.");
+    if (endDate >= todayISO()) throw new Error("La date de fin doit être passée pour ajouter cette session aux archives.");
+    if (state.data.archives.some(archive => String(archive.year) === year && archive.id !== id)) {
+      throw new Error(`Une archive existe déjà pour le WEP ${year}.`);
+    }
+    function optionalHttpsUrl(value, label) {
+      const raw = String(value || "").trim();
+      if (!raw) return null;
+      let url;
+      try { url = new URL(raw); } catch { throw new Error(`${label} doit être une URL HTTPS valide.`); }
+      if (url.protocol !== "https:") throw new Error(`${label} doit commencer par https://.`);
+      return raw;
+    }
+    const row = {
+      year, start_date: startDate, end_date: endDate,
+      venue_name: String(data.get("venue_name") || "").trim(),
+      address: String(data.get("address") || "").trim(),
+      photo_url: optionalHttpsUrl(data.get("photo_url"), "La photo principale"),
+      album_url: optionalHttpsUrl(data.get("album_url"), "L’album photo")
+    };
+    if (!id || id === "new") {
+      const created = await insert("archives", { id: uuid(), ...row });
+      state.archiveId = created.id;
+    } else {
+      await update("archives", `id=eq.${id}`, row);
+      state.archiveId = id;
+    }
     state.editing.archive = null;
   }
   async function deleteArchive(id) { requireOrga(); if (!confirm("Supprimer définitivement cette archive et son contenu ?")) return false; await remove("archives", `id=eq.${id}`); state.archiveId = null; return true; }
@@ -805,7 +845,7 @@
     if (action === "edit-archive") { state.editing.archive = id; render(); return; }
     if (action === "cancel-edit") { state.editing = { profile: null, news: null, match: null, team: null, archive: null }; state.pendingProfilePhoto = null; render(); return; }
     if (action === "dismiss-error") { state.error = ""; render(); return; }
-    if (action === "archive-id") { state.archiveId = id; render(); return; }
+    if (action === "archive-id") { state.archiveId = id; state.editing.archive = null; render(); return; }
     if (action === "test-connection") { await testConnection(); return; }
     element.disabled = true;
     let changed = false; let message = "Modification enregistrée";
@@ -857,7 +897,7 @@
         case "discussion": if (await perform(() => addDiscussion(form), "Discussion publiée")) form.reset(); break;
         case "team": await perform(() => saveTeam(id, form), id ? "Équipe modifiée" : "Équipe créée"); break;
         case "match": await perform(() => saveMatch(id, form), id ? "Match modifié" : "Match créé"); break;
-        case "archive": await perform(() => saveArchive(id, form), "Archive enregistrée"); break;
+        case "archive": await perform(() => saveArchive(id, form), !id || id === "new" ? "Archive créée" : "Archive enregistrée"); break;
         case "archive-team": await perform(() => saveArchiveTeam(form.dataset.archive, id, form), id === "new" ? "Équipe archivée ajoutée" : "Équipe archivée enregistrée"); break;
         case "archive-match": await perform(() => saveArchiveMatch(form.dataset.archive, id, form), id === "new" ? "Match archivé ajouté" : "Match archivé enregistré"); break;
         default: break;
@@ -888,7 +928,7 @@
   }
 
   const app = {
-    state, esc, color, safeUrl, formatDate, formatDateTime, todayISO, displayName, fullName, initials,
+    state, esc, color, safeUrl, imageUrl, formatDate, formatDateTime, todayISO, displayName, fullName, initials,
     profileById, teamById, contactFor, canSeeContacts, currentProfile, destination, travelFor, travelLabel, durationLabel, canArchive,
     teamMembers, matchPlayers, archiveTeams, archiveMembers, archiveMatches, archiveMatchPlayers, standings, personalLink,
     refresh, navigate, render

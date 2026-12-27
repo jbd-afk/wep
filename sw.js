@@ -1,5 +1,5 @@
 /* WEP V2 — cache du shell uniquement. Ne jamais intercepter Supabase, Auth, Storage ou Functions. */
-const CACHE = "wep-v2-shell-v3";
+const CACHE = "wep-v2-shell-v4";
 const SHELL = [
   "./",
   "./index.html",

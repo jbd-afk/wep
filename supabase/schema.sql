@@ -774,6 +774,10 @@ grant insert, update, delete on table
   public.archive_team_members, public.archive_matches, public.archive_match_players
 to authenticated;
 
+grant select on table
+  public.orga_users, public.current_session, public.profiles
+to service_role;
+
 grant select, insert, update, delete on table public.travel_cache to service_role;
 
 -- ========== Temps réel ==========
